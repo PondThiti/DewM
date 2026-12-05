@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DewM</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_store">เว็บม็อด</string>
+    <string name="nav_manager">จัดการม็อด</string>
+    <string name="nav_smapi">Mod Loader</string>
+    <string name="nav_setup">ตั้งค่าเกม</string>
+    <string name="nav_settings">การตั้งค่า</string>
+
+    <!-- Common -->
+    <string name="action_refresh">รีเฟรช</string>
+    <string name="action_save">บันทึก</string>
+    <string name="action_cancel">ยกเลิก</string>
+    <string name="action_delete">ลบ</string>
+    <string name="action_close">ปิด</string>
+    <string name="action_retry">ลองใหม่</string>
+    <string name="action_grant">อนุญาต</string>
+    <string name="action_open_settings">เปิดการตั้งค่า</string>
+    <string name="action_copy">คัดลอก</string>
+    <string name="action_share">แชร์</string>
+    <string name="status_ok">พร้อมใช้งาน</string>
+    <string name="status_warning">ควรตรวจสอบ</string>
+    <string name="status_missing">ยังไม่อนุญาต</string>
+    <string name="offline_banner">โหมดออฟไลน์ — แสดงข้อมูลจากแคชบนเครื่อง</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">ข้าม</string>
+    <string name="onboarding_next">ถัดไป</string>
+    <string name="onboarding_finish">เริ่มใช้งาน DewM</string>
+    <string name="onboarding_page1_title">ยินดีต้อนรับสู่ DewM</string>
+    <string name="onboarding_page1_desc">พัฒนาโดย NomeDesu — แอปจัดการและดาวน์โหลดม็อด Stardew Valley บน Android ครบจบในที่เดียว พร้อมเบราว์เซอร์เว็บในตัว โฟลเดอร์ม็อดรองรับ Android 11+ และตัวติดตั้ง SMAPI</string>
+    <string name="onboarding_page2_title">ใช้งานร่วมกับตัวเกมแท้บนเครื่อง</string>
+    <string name="onboarding_page2_desc">DewM ไม่ได้ฝังหรือแจกจ่ายไฟล์เกมเถื่อน แอปจะตรวจจับตัวเกม Stardew Valley (com.chucklefish.stardewvalley) ที่มีอยู่บนเครื่องของคุณอย่างถูกต้อง</string>
+    <string name="onboarding_page3_title">ย้ายโฟลเดอร์ Mods รองรับ Android 11+</string>
+    <string name="onboarding_page3_desc">ย้ายที่เก็บและอ่านม็อดมาไว้ที่ /storage/emulated/0/DewM/Mods นอก Android/data เพื่อให้ Android 11–15 ลงม็อด เปิด/ปิด และสำรองไฟล์ได้อย่างปกติ</string>
+    <string name="onboarding_page4_title">เข้าเว็บโหลดม็อดและล็อกอินเองได้เลย</string>
+    <string name="onboarding_page4_desc">ไม่ต้องใส่ API Key อีกต่อไป! เปิดเว็บ Nexus Mods หรือ ModDrop ล็อกอินบัญชีของคุณเองในแอป กดดาวน์โหลด .zip แล้ว DewM จะแตกไฟล์ลงโฟลเดอร์ Mods ให้อัตโนมัติ</string>
+
+    <!-- Mod Browser (WebView) -->
+    <string name="store_title">เว็บโหลดม็อด</string>
+    <string name="browser_back">ย้อนกลับ</string>
+    <string name="browser_forward">ไปข้างหน้า</string>
+    <string name="browser_open_external">เปิดในเบราว์เซอร์ภายนอก</string>
+    <string name="browser_site_nexus">Nexus Mods</string>
+    <string name="browser_site_login">ล็อกอิน Nexus</string>
+    <string name="browser_site_moddrop">ModDrop</string>
+    <string name="browser_site_smapi">เช็กม็อด SMAPI</string>
+    <string name="browser_storage_needed_hint">เปิดสิทธิ์จัดการไฟล์ทั้งหมดเพื่อให้ไฟล์ .zip ที่ดาวน์โหลดแตกเข้า DewM/Mods อัตโนมัติ</string>
+    <string name="store_open_in_browser">เปิดหน้าม็อดทางการ</string>
+    <string name="store_downloading">กำลังดาวน์โหลด %1$d%%…</string>
+    <string name="store_extracting">กำลังตรวจสอบและแตกไฟล์เข้า DewM/Mods…</string>
+    <string name="store_installed_success">ติดตั้งลงโฟลเดอร์ Mods สำเร็จแล้ว!</string>
+
+    <!-- SMAPI / Mod Loader -->
+    <string name="smapi_title">ตัวโหลดม็อด DewM (SMAPI)</string>
+    <string name="smapi_game_not_installed_title">ไม่พบเกม Stardew Valley</string>
+    <string name="smapi_game_not_installed_desc">DewM ไม่ได้ฝังหรือแจกจ่ายไฟล์เกม APK กรุณาติดตั้ง Stardew Valley แท้ (com.chucklefish.stardewvalley) จาก Google Play สแกนหาในเครื่อง หรือเลือกไฟล์เกมผ่าน SAF</string>
+    <string name="smapi_buy_play_store">เปิด Google Play</string>
+    <string name="smapi_scan_storage">สแกนหาในเครื่อง</string>
+    <string name="smapi_scanning_storage">กำลังสแกน…</string>
+    <string name="smapi_pick_game_file">เลือกไฟล์เกม (SAF)</string>
+    <string name="smapi_clear_custom_source">รีเซ็ตแหล่งเกม</string>
+    <string name="smapi_game_source_installed">แอปที่ติดตั้งแล้ว</string>
+    <string name="smapi_game_source_storage">สแกนจากพื้นที่เก็บข้อมูล</string>
+    <string name="smapi_game_source_saf">เลือกผ่าน SAF</string>
+    <string name="smapi_game_source_label">แหล่งที่มา: %1$s</string>
+    <string name="smapi_game_location_label">ตำแหน่ง: %1$s</string>
+    <string name="smapi_multiple_sources_title">พบตัวเกม %1$d แหล่ง — แตะเพื่อสลับใช้งาน:</string>
+    <string name="smapi_scan_perm_hint">ยังไม่ได้เปิดสิทธิ์เข้าถึงไฟล์ทั้งหมด — เปิดสิทธิ์เพื่อสแกนหน่วยความจำ/SD Card อัตโนมัติ หรือกด \"เลือกไฟล์เกม (SAF)\" เพื่อเลือกโดยตรง</string>
+    <string name="smapi_game_detected">ตรวจพบ Stardew Valley แล้ว</string>
+    <string name="smapi_game_version">เวอร์ชันเกม: %1$s (โค้ด %2$d)</string>
+    <string name="smapi_split_apks_info">โครงสร้าง APK: %1$d ไฟล์ (%2$s)</string>
+    <string name="smapi_installed_status">สถานะ SMAPI: ติดตั้งแล้ว (%1$s)</string>
+    <string name="smapi_not_installed_status">สถานะ SMAPI: ยังไม่ได้ติดตั้ง</string>
+    <string name="smapi_latest_release">แหล่งติดตั้ง SMAPI (GitHub / ไฟล์ในเครื่อง)</string>
+    <string name="smapi_check_release">เช็กเวอร์ชันล่าสุด</string>
+    <string name="smapi_install_local_apk">ติดตั้ง APK ในเครื่อง</string>
+    <string name="smapi_install_patch">ดาวน์โหลดและติดตั้ง SMAPI</string>
+    <string name="smapi_repair">ซ่อมแซม / ติดตั้งใหม่</string>
+    <string name="smapi_uninstall">ถอนการติดตั้ง SMAPI</string>
+    <string name="smapi_view_log">ดูไฟล์ Log SMAPI</string>
+    <string name="smapi_launch_game">เปิดเกมผ่าน SMAPI</string>
+    <string name="smapi_repo_label">ลิงก์ GitHub Repository</string>
+    <string name="smapi_version_mismatch">คำเตือนเวอร์ชันไม่ตรงกัน: เกมเวอร์ชัน %1$s อาจไม่รองรับกับรีลีส %2$s กรุณาสำรองเซฟก่อนติดตั้ง</string>
+    <string name="smapi_progress_title">ขั้นตอนการติดตั้งและแพตช์</string>
+    <string name="smapi_logs_title">บันทึกการทำงาน (Logs)</string>
+    <string name="smapi_no_logs">ยังไม่มีบันทึก กด \"ดาวน์โหลดและติดตั้ง SMAPI\" หรือ \"ติดตั้ง APK ในเครื่อง\" เพื่อเริ่มต้น</string>
+    <string name="smapi_install_perm_required">กรุณาอนุญาต \"ติดตั้งแอปที่ไม่รู้จัก\" ให้ DewM เพื่อติดตั้งไฟล์ APK ของ SMAPI</string>
+
+    <!-- SMAPI Log Viewer -->
+    <string name="smapi_log_viewer_title">ดูบันทึก SMAPI</string>
+    <string name="smapi_log_search_hint">กรองข้อความใน Log…</string>
+    <string name="smapi_log_empty">ไม่พบไฟล์ SMAPI-latest.txt ใน DewM/Logs หรือโฟลเดอร์ที่เลือก ลองเปิดเกมผ่าน SMAPI หรือเลือกไฟล์ Log เอง</string>
+    <string name="smapi_log_pick_file">เปิดไฟล์ Log</string>
+
+    <!-- Mod Manager -->
+    <string name="manager_title">จัดการม็อด</string>
+    <string name="manager_android11_title">เปิดใช้งานโฟลเดอร์ Mods สำหรับ Android 11+</string>
+    <string name="manager_android11_desc">DewM ย้ายโฟลเดอร์ม็อดออกมาอยู่นอก Android/data เพื่อให้ Android 11–15 ลงม็อด เปิด/ปิด ลบ และสำรองม็อดได้โดยตรงไม่ติดบล็อกระบบ</string>
+    <string name="manager_grant_direct_access">อนุญาตเข้าถึงไฟล์ทั้งหมด (แนะนำ)</string>
+    <string name="manager_direct_path_label">โฟลเดอร์ Mods (Android 11+ โดยตรง)</string>
+    <string name="manager_saf_path_label">โฟลเดอร์ Mods (SAF)</string>
+    <string name="manager_change_folder">เปลี่ยนที่เก็บ</string>
+    <string name="manager_folder_dialog_title">เลือกตำแหน่งเก็บม็อด</string>
+    <string name="manager_folder_dialog_desc">แนะนำใช้ /storage/emulated/0/DewM/Mods เพื่อให้ Android 11+ ลงม็อดได้อย่างปกติ หรือซิงก์ไปยังโฟลเดอร์ SMAPI ผ่าน SAF</string>
+    <string name="manager_sync_to_smapi_saf">ซิงก์ม็อดที่เปิดใช้งานไปโฟลเดอร์ SAF…</string>
+    <string name="manager_export_smapi_pack">ส่งออกแพ็ก .zip ให้ SMAPI</string>
+    <string name="manager_saf_required_title">อนุญาตการเข้าถึงโฟลเดอร์ Mods</string>
+    <string name="manager_saf_required_desc">เลือกโฟลเดอร์ Mods ผ่าน Storage Access Framework หากต้องการใช้โหมด SAF</string>
+    <string name="manager_select_mods_folder">เลือกโฟลเดอร์เอง (SAF)</string>
+    <string name="manager_import_zip">นำเข้าไฟล์ .zip</string>
+    <string name="manager_check_updates">เช็กอัปเดตม็อด</string>
+    <string name="manager_profiles">โปรไฟล์ม็อด</string>
+    <string name="manager_backup_restore">สำรองและกู้คืน</string>
+    <string name="manager_search_hint">ค้นหาม็อดที่ติดตั้ง…</string>
+    <string name="manager_empty_mods">ยังไม่มีม็อดใน DewM/Mods ลองดาวน์โหลดจากแท็บ \"เว็บม็อด\" หรือกด \"นำเข้าไฟล์ .zip\"</string>
+    <string name="manager_enabled_count">เปิดใช้งาน %1$d / ทั้งหมด %2$d ตัว</string>
+    <string name="manager_missing_dep">ขาดม็อดเสริมที่จำเป็น: %1$s</string>
+    <string name="manager_disabled_dep">ม็อดเสริมถูกปิดอยู่: %1$s</string>
+    <string name="manager_outdated_dep">ม็อดเสริม %1$s ต้องใช้เวอร์ชัน >= %2$s</string>
+    <string name="manager_conflict_warning">UniqueID ซ้ำซ้อนกับ: %1$s</string>
+    <string name="manager_update_available">มีอัปเดตใหม่: v%1$s</string>
+    <string name="manager_delete_confirm_title">ลบม็อดนี้?</string>
+    <string name="manager_delete_confirm_body">ต้องการลบ \"%1$s\" ออกจากโฟลเดอร์ Mods ถาวรหรือไม่?</string>
+    <string name="manager_profile_create">บันทึกชุดม็อดปัจจุบันเป็นโปรไฟล์</string>
+    <string name="manager_profile_name_hint">ชื่อโปรไฟล์ (เช่น Vanilla+, Expanded)</string>
+    <string name="manager_profile_apply">ใช้งาน</string>
+    <string name="manager_backup_mods">สำรองโฟลเดอร์ Mods (.zip)</string>
+    <string name="manager_restore_mods">กู้คืนโฟลเดอร์ Mods (.zip)</string>
+    <string name="manager_backup_saves">สำรองโฟลเดอร์ Saves (.zip)</string>
+    <string name="manager_restore_saves">กู้คืนโฟลเดอร์ Saves (.zip)</string>
+    <string name="manager_select_saves_folder">เลือกโฟลเดอร์ Saves (SAF)</string>
+
+    <!-- Game Setup -->
+    <string name="setup_title">ตั้งค่าเกมและตรวจสอบเครื่อง</string>
+    <string name="setup_permissions_section">รายการสิทธิ์ที่จำเป็น</string>
+    <string name="setup_perm_all_files">สิทธิ์เข้าถึงไฟล์ทั้งหมด (Android 11+ Mods)</string>
+    <string name="setup_perm_all_files_desc">เปิดใช้งานการอ่าน/เขียนไฟล์โดยตรงที่ /storage/emulated/0/DewM/Mods, DewM/Saves และ DewM/Backups เพื่อลงม็อดบน Android 11–15 ได้ปกติโดยไม่ติดล็อก Android/data</string>
+    <string name="setup_perm_saf">โฟลเดอร์ Mods (SAF ทางเลือก)</string>
+    <string name="setup_perm_saf_desc">สิทธิ์ผ่าน Storage Access Framework สำหรับซิงก์หรือเลือกโฟลเดอร์แบบกำหนดเอง</string>
+    <string name="setup_perm_install">ติดตั้งแอปที่ไม่รู้จัก</string>
+    <string name="setup_perm_install_desc">จำเป็นสำหรับ PackageInstaller ในการติดตั้งไฟล์ APK ของ SMAPI</string>
+    <string name="setup_perm_notifications">การแจ้งเตือนการดาวน์โหลด</string>
+    <string name="setup_perm_notifications_desc">แสดงความคืบหน้าการดาวน์โหลดและแตกไฟล์ม็อดอัตโนมัติ</string>
+    <string name="setup_perm_shizuku">Shizuku (ทางเลือก)</string>
+    <string name="setup_perm_shizuku_desc">ทางเลือกเสริมสำหรับเข้าถึงโฟลเดอร์ Android/data บน Android 11–15</string>
+    <string name="setup_file_demo_section">ทดสอบการจัดการไฟล์โดยตรง (File I/O)</string>
+    <string name="setup_file_demo_title">ทดสอบสิทธิ์พื้นที่เก็บม็อด DewM</string>
+    <string name="setup_file_demo_desc">ทดสอบสร้างโฟลเดอร์ DewM/Mods/TestMod เขียนและอ่าน manifest.json คัดลอกสำรองไปที่ DewM/Backups/ และสแกนโฟลเดอร์ DewM/Mods</string>
+    <string name="setup_file_demo_open">เปิดหน้าทดสอบ File I/O</string>
+    <string name="setup_compat_section">ความเข้ากันได้ของอุปกรณ์</string>
+    <string name="setup_compat_android">เวอร์ชัน Android</string>
+    <string name="setup_compat_abi">สถาปัตยกรรม CPU</string>
+    <string name="setup_compat_storage">พื้นที่ว่างคงเหลือ</string>
+    <string name="setup_compat_ram">หน่วยความจำ RAM</string>
+    <string name="setup_compat_game">ไฟล์เกม Stardew Valley</string>
+    <string name="setup_faq_section">คำถามที่พบบ่อยและวิธีแก้ปัญหา</string>
+
+    <string name="faq_q1">เกมเด้งออกทันทีหลังเปิดผ่าน SMAPI</string>
+    <string name="faq_a1">1) เปิดดู SMAPI Log เพื่อหาบรรทัด ERROR สีแดง\n2) ตรวจสอบว่าใช้ Stardew Valley แท้ที่ไม่ได้ดัดแปลง และ SMAPI ตรงเวอร์ชัน (SMAPI 4.x สำหรับ Stardew 1.6.x)\n3) ลองปิดม็อดที่เพิ่งลงใหม่ในหน้าจัดการม็อดแล้วเปิดเกมอีกครั้ง</string>
+    <string name="faq_q2">จอดำตอนเข้าเกมหรือโหลดค้างนาน</string>
+    <string name="faq_a2">ม็อดขนาดใหญ่อย่าง Stardew Valley Expanded อาจใช้เวลาโหลดครั้งแรก 30–90 วินาทีบนมือถือ ควรมี RAM อย่างน้อย 4 GB และลองปิดม็อดกราฟิกขนาดใหญ่หากหน่วยความจำไม่พอ</string>
+    <string name="faq_q3">ติดตั้งไฟล์ SMAPI APK ไม่ผ่าน (Parse error / ขัดแย้ง)</string>
+    <string name="faq_a3">เปิดสิทธิ์ \"ติดตั้งแอปที่ไม่รู้จัก\" ให้ DewM เผื่อพื้นที่ว่างอย่างน้อย 1.5 GB และถอนการติดตั้ง SMAPI เวอร์ชันเก่าที่เซ็นชื่อด้วยคีย์อื่นออกก่อน</string>
+    <string name="faq_q4">Android 11–15 ล็อกไม่ให้เข้าถึงโฟลเดอร์ Android/data</string>
+    <string name="faq_a4">DewM ย้ายที่เก็บม็อดมาที่ /storage/emulated/0/DewM/Mods แล้วจึงลงม็อดได้ปกติทันที หากต้องการนำม็อดไปใช้กับ SMAPI Launcher ให้กด \"ส่งออกแพ็ก .zip ให้ SMAPI\" หรือ \"ซิงก์ไปโฟลเดอร์ SAF\"</string>
+    <string name="faq_q5">หน้าจัดการม็อดแจ้งเตือน \"ขาดม็อดเสริมที่จำเป็น\"</string>
+    <string name="faq_a5">ม็อดจำนวนมากต้องใช้เฟรมเวิร์ก เช่น Content Patcher, SpaceCore หรือ Farm Type Manager ให้ค้นหาและดาวน์โหลดจากแท็บ \"เว็บม็อด\" แล้วเปิดใช้งาน</string>
+
+    <!-- Settings -->
+    <string name="settings_title">การตั้งค่า</string>
+    <string name="settings_appearance">หน้าตาและภาษา</string>
+    <string name="settings_theme">ธีมแอป</string>
+    <string name="settings_theme_system">ตามระบบ</string>
+    <string name="settings_theme_light">สว่าง</string>
+    <string name="settings_theme_dark">มืด</string>
+    <string name="settings_language">ภาษา</string>
+    <string name="settings_lang_system">ตามระบบ</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_th">ไทย (Thai)</string>
+    <string name="settings_mods_browser_section">โฟลเดอร์ม็อดและเว็บเบราว์เซอร์</string>
+    <string name="settings_mods_folder_desc">ไม่ต้องใช้ API Key แล้ว — ล็อกอินในหน้าเว็บม็อดและแตกไฟล์ .zip ลงโฟลเดอร์ Android 11+ โดยตรง:</string>
+    <string name="settings_clear_browser_cookies">ล้างคุกกี้ / ออกจากระบบเว็บม็อด</string>
+    <string name="settings_smapi_section">แหล่งดาวน์โหลด SMAPI บน GitHub</string>
+    <string name="settings_smapi_repo_hint">https://github.com/NRTnarathip/SMAPILoader</string>
+    <string name="settings_storage_section">พื้นที่จัดเก็บและแคช</string>
+    <string name="settings_clear_cache">ล้างแคชดาวน์โหลดและไฟล์ชั่วคราว</string>
+    <string name="settings_replay_onboarding">แสดงคู่มือเริ่มต้นอีกครั้ง</string>
+    <string name="settings_about_section">เกี่ยวกับ DewM</string>
+    <string name="settings_app_name_label">ชื่อแอป</string>
+    <string name="settings_developer_label">ผู้พัฒนา</string>
+    <string name="settings_app_version">เวอร์ชัน</string>
+    <string name="settings_package_id">แพ็กเกจ</string>
+    <string name="settings_build_type">ประเภทบิลด์</string>
+    <string name="settings_saved_toast">บันทึกการตั้งค่าแล้ว</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_downloads">การดาวน์โหลดม็อด</string>
+    <string name="notif_channel_downloads_desc">แจ้งเตือนความคืบหน้าการดาวน์โหลดและแตกไฟล์ม็อด</string>
+    <string name="notif_download_title">กำลังดาวน์โหลด %1$s</string>
+
+    <!-- All Files Access Gate & File I/O Demo -->
+    <string name="storage_gate_banner_title">ยังไม่ได้เปิดสิทธิ์เข้าถึงไฟล์ทั้งหมด</string>
+    <string name="storage_gate_banner_why">เหตุผลที่ต้องใช้สิทธิ์นี้: เพื่ออ่าน/เขียน manifest.json แตกไฟล์ม็อดที่ดาวน์โหลดลง /storage/emulated/0/DewM/Mods และสำรองข้อมูลไว้ที่ DewM/Backups/</string>
+    <string name="storage_gate_banner_without">หากไม่อนุญาต: การจัดการไฟล์โดยตรงบน Android 11+ จะทำงานไม่ได้ แต่ยังใช้ SAF เป็นทางเลือกสำรองได้</string>
+    <string name="storage_gate_android_data_note">หมายเหตุ Android 11+: DewM ย้ายโฟลเดอร์ม็อดมาที่ /storage/emulated/0/DewM/Mods นอก /Android/data เพื่อให้ลงม็อดได้ปกติทุกเครื่อง</string>
+    <string name="storage_gate_still_missing">สิทธิ์ยังคงปิดอยู่ กด \"เปิดการตั้งค่า\" เพื่อเปิดสิทธิ์ หรือใช้งานผ่าน SAF สำรอง</string>
+    <string name="storage_gate_compact_hint">สิทธิ์เข้าถึงไฟล์ทั้งหมดปิดอยู่ — กดเปิดการตั้งค่าได้ทุกเมื่อเพื่อใช้โฟลเดอร์ DewM/Mods</string>
+    <string name="storage_gate_btn_open_settings">เปิดการตั้งค่า</string>
+    <string name="storage_gate_btn_not_now">ไว้ทีหลัง</string>
+    <string name="storage_gate_btn_show_details">รายละเอียด</string>
+    <string name="storage_gate_btn_use_saf">ใช้ SAF สำรอง</string>
+    <string name="storage_gate_dialog_title">อนุญาตสิทธิ์เข้าถึงไฟล์ทั้งหมดหรือไม่?</string>
+    <string name="storage_gate_dialog_body">DewM ใช้สิทธิ์เข้าถึงไฟล์ทั้งหมดเพื่ออ่าน/เขียน manifest.json แตกไฟล์ม็อดที่ดาวน์โหลดลง /storage/emulated/0/DewM/Mods และเก็บไฟล์สำรองไว้ที่ DewM/Backups/\n\nถัดไประบบจะเปิดหน้าตั้งค่า กรุณาเปิดสวิตช์ \"อนุญาตการเข้าถึงเพื่อจัดการไฟล์ทั้งหมด\" แล้วกดย้อนกลับ</string>
+    <string name="storage_gate_dialog_body_legacy">DewM ต้องการสิทธิ์พื้นที่เก็บข้อมูลเพื่อจัดการม็อดใน DewM/Mods และเก็บไฟล์สำรอง\n\nหากยังไม่ต้องการอนุญาต คุณยังสามารถใช้ Storage Access Framework (SAF) เป็นทางเลือกสำรองได้</string>
+    <string name="storage_gate_dialog_body_legacy_settings">สิทธิ์พื้นที่เก็บข้อมูลถูกปฏิเสธแบบไม่ถามซ้ำ กรุณาเปิด การตั้งค่าแอป → การอนุญาต → พื้นที่เก็บข้อมูล แล้วเปิดอนุญาต จากนั้นกดย้อนกลับ</string>
+    <string name="storage_gate_dialog_confirm_settings">ไปที่การตั้งค่า</string>
+    <string name="storage_gate_dialog_confirm_legacy">อนุญาตพื้นที่เก็บข้อมูล</string>
+
+    <string name="file_demo_title">ทดสอบ File I/O โฟลเดอร์ DewM</string>
+    <string name="file_demo_status_granted">สิทธิ์เข้าถึงไฟล์ทั้งหมด: อนุญาตแล้ว (พร้อมใช้ File I/O โดยตรง)</string>
+    <string name="file_demo_status_denied">สิทธิ์เข้าถึงไฟล์ทั้งหมด: ยังไม่อนุญาต (โหมดสำรอง SAF)</string>
+    <string name="file_demo_paths_title">พาธเป้าหมายบนพื้นที่จัดเก็บหลัก</string>
+    <string name="file_demo_actions_title">คำสั่งทดสอบ File I/O (Dispatchers.IO)</string>
+    <string name="file_demo_action_create_dir">1. สร้างโฟลเดอร์ DewM/Mods/TestMod</string>
+    <string name="file_demo_action_write_read">2. เขียนและอ่านกลับ TestMod/manifest.json</string>
+    <string name="file_demo_action_copy_backup">3. คัดลอก TestMod ไป DewM/Backups/</string>
+    <string name="file_demo_action_scan_mods">4. สแกน DewM/Mods แบบวนซ้ำ</string>
+    <string name="file_demo_log_title">บันทึกผลการทำงาน</string>
+    <string name="file_demo_log_clear">ล้าง</string>
+    <string name="file_demo_log_empty">กดปุ่มคำสั่งด้านบนเพื่อทดสอบการทำงานของ java.io.File โดยตรง และดูผลลัพธ์พร้อมเวลาที่นี่</string>
+</resources>

@@ -2,7 +2,7 @@ namespace MinimalModLoader.Abstractions;
 
 /// <summary>
 /// Declarative metadata loaded from a mod's manifest.json.
-/// Supports both C# DLL mods (EntryDll) and JSON Content Packs (ContentPackFor).
+/// Compatible with SMAPI-style manifests (C# DLL mods via EntryDll and JSON Content Packs via ContentPackFor).
 /// </summary>
 public sealed class ModManifest
 {
@@ -13,6 +13,9 @@ public sealed class ModManifest
     public string Description { get; set; } = string.Empty;
     public string? MinimumLoaderVersion { get; set; }
 
+    /// <summary>Optional SMAPI-compatible minimum API version (e.g., "4.0.0").</summary>
+    public string? MinimumApiVersion { get; set; }
+
     /// <summary>Relative DLL filename for C# code mods (e.g., "MyMod.dll").</summary>
     public string? EntryDll { get; set; }
 
@@ -20,6 +23,7 @@ public sealed class ModManifest
     public ContentPackTarget? ContentPackFor { get; set; }
 
     public List<ModDependency> Dependencies { get; set; } = [];
+    public List<string> UpdateKeys { get; set; } = [];
     public bool Enabled { get; set; } = true;
 }
 

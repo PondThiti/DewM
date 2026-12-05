@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DewM</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_store">Mod Browser</string>
+    <string name="nav_manager">Mod Manager</string>
+    <string name="nav_smapi">Mod Loader</string>
+    <string name="nav_setup">Game Setup</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Common -->
+    <string name="action_refresh">Refresh</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_close">Close</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_grant">Grant</string>
+    <string name="action_open_settings">Open Settings</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_share">Share</string>
+    <string name="status_ok">Ready</string>
+    <string name="status_warning">Warning</string>
+    <string name="status_missing">Not Granted</string>
+    <string name="offline_banner">Offline mode — showing cached data.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_finish">Start Modding</string>
+    <string name="onboarding_page1_title">Welcome to DewM</string>
+    <string name="onboarding_page1_desc">Made by NomeDesu — your all-in-one Android mod companion for Stardew Valley with built-in web mod browser, Android 11+ direct Mods folder, and SMAPI Mod Loader support.</string>
+    <string name="onboarding_page2_title">Legitimate Game Required</string>
+    <string name="onboarding_page2_desc">DewM never bundles or distributes Stardew Valley APKs. It detects your official game copy (com.chucklefish.stardewvalley) on your device cleanly.</string>
+    <string name="onboarding_page3_title">Android 11+ Friendly Mods Folder</string>
+    <string name="onboarding_page3_desc">Mods are stored in /storage/emulated/0/DewM/Mods outside restricted Android/data so Android 11–15 devices can install, manage, and back up mods smoothly.</string>
+    <string name="onboarding_page4_title">Browse &amp; Login Directly</string>
+    <string name="onboarding_page4_desc">No API key needed! Sign in to Nexus Mods or ModDrop directly inside DewM, tap Download on any .zip mod, and DewM automatically extracts it into your Mods folder.</string>
+
+    <!-- Mod Browser (WebView) -->
+    <string name="store_title">Mod Browser</string>
+    <string name="browser_back">Back</string>
+    <string name="browser_forward">Forward</string>
+    <string name="browser_open_external">Open in External Browser</string>
+    <string name="browser_site_nexus">Nexus Mods</string>
+    <string name="browser_site_login">Nexus Login</string>
+    <string name="browser_site_moddrop">ModDrop</string>
+    <string name="browser_site_smapi">SMAPI List</string>
+    <string name="browser_storage_needed_hint">Grant All Files Access so downloaded .zip mods auto-extract into DewM/Mods.</string>
+    <string name="store_open_in_browser">Open on Official Page</string>
+    <string name="store_downloading">Downloading %1$d%%…</string>
+    <string name="store_extracting">Verifying &amp; extracting into DewM/Mods…</string>
+    <string name="store_installed_success">Installed into Mods folder!</string>
+
+    <!-- SMAPI / Mod Loader -->
+    <string name="smapi_title">DewM Mod Loader (SMAPI)</string>
+    <string name="smapi_game_not_installed_title">Stardew Valley Not Found</string>
+    <string name="smapi_game_not_installed_desc">DewM never bundles or distributes game APKs. Install official Stardew Valley (com.chucklefish.stardewvalley) from Google Play, scan storage/SD card, or pick your game APK/APKS/XAPK via SAF.</string>
+    <string name="smapi_buy_play_store">Get on Google Play</string>
+    <string name="smapi_scan_storage">Scan Storage</string>
+    <string name="smapi_scanning_storage">Scanning…</string>
+    <string name="smapi_pick_game_file">Pick File (SAF)</string>
+    <string name="smapi_clear_custom_source">Reset Source</string>
+    <string name="smapi_game_source_installed">Installed App</string>
+    <string name="smapi_game_source_storage">Storage Scan</string>
+    <string name="smapi_game_source_saf">SAF File</string>
+    <string name="smapi_game_source_label">Source: %1$s</string>
+    <string name="smapi_game_location_label">Location: %1$s</string>
+    <string name="smapi_multiple_sources_title">Found %1$d game source(s) — tap to switch:</string>
+    <string name="smapi_scan_perm_hint">All Files Access is off — grant it to scan internal storage &amp; SD cards automatically, or tap \"Pick File (SAF)\" to select your game file directly.</string>
+    <string name="smapi_game_detected">Stardew Valley Detected</string>
+    <string name="smapi_game_version">Game Version: %1$s (Code %2$d)</string>
+    <string name="smapi_split_apks_info">APK Layout: %1$d file(s) (%2$s)</string>
+    <string name="smapi_installed_status">SMAPI Status: Installed (%1$s)</string>
+    <string name="smapi_not_installed_status">SMAPI Status: Not Installed</string>
+    <string name="smapi_latest_release">SMAPI Loader Source (GitHub / Local)</string>
+    <string name="smapi_check_release">Check Latest</string>
+    <string name="smapi_install_local_apk">Local APK</string>
+    <string name="smapi_install_patch">Download &amp; Install SMAPI</string>
+    <string name="smapi_repair">Repair / Re-Install</string>
+    <string name="smapi_uninstall">Uninstall SMAPI</string>
+    <string name="smapi_view_log">View SMAPI Log</string>
+    <string name="smapi_launch_game">Launch SMAPI</string>
+    <string name="smapi_repo_label">GitHub Repository URL</string>
+    <string name="smapi_version_mismatch">Version Mismatch Warning: Installed game %1$s may not match release %2$s. Back up saves before patching.</string>
+    <string name="smapi_progress_title">Install &amp; Patch Pipeline</string>
+    <string name="smapi_logs_title">Installer Logs</string>
+    <string name="smapi_no_logs">No logs yet. Tap \"Download &amp; Install SMAPI\" or \"Local APK\" to start.</string>
+    <string name="smapi_install_perm_required">Allow \"Install unknown apps\" permission for DewM to install the SMAPI Loader APK.</string>
+
+    <!-- SMAPI Log Viewer -->
+    <string name="smapi_log_viewer_title">SMAPI Log Viewer</string>
+    <string name="smapi_log_search_hint">Filter log lines…</string>
+    <string name="smapi_log_empty">No SMAPI-latest.txt found in DewM/Logs or SAF folder. Run SMAPI once or open a log file manually.</string>
+    <string name="smapi_log_pick_file">Open Log File</string>
+
+    <!-- Mod Manager -->
+    <string name="manager_title">Mod Manager</string>
+    <string name="manager_android11_title">Enable Android 11+ Direct Mods Folder</string>
+    <string name="manager_android11_desc">DewM moves your Mods directory out of restricted Android/data to shared storage so Android 11–15 devices can install, enable, disable, and back up mods directly without SAF blocks.</string>
+    <string name="manager_grant_direct_access">Allow All Files Access (Recommended)</string>
+    <string name="manager_direct_path_label">Android 11+ Direct Mods Folder</string>
+    <string name="manager_saf_path_label">SAF Mods Folder</string>
+    <string name="manager_change_folder">Folder</string>
+    <string name="manager_folder_dialog_title">Choose Mods Storage Location</string>
+    <string name="manager_folder_dialog_desc">Use /storage/emulated/0/DewM/Mods for hassle-free Android 11+ modding, or link/sync with a custom SAF folder.</string>
+    <string name="manager_sync_to_smapi_saf">Sync Enabled Mods to SAF Folder…</string>
+    <string name="manager_export_smapi_pack">Export SMAPI Pack</string>
+    <string name="manager_saf_required_title">Grant Mods Folder Access</string>
+    <string name="manager_saf_required_desc">Select a Mods folder via Storage Access Framework if you prefer SAF mode.</string>
+    <string name="manager_select_mods_folder">Select Custom Folder (SAF)</string>
+    <string name="manager_import_zip">Import .zip</string>
+    <string name="manager_check_updates">Check Updates</string>
+    <string name="manager_profiles">Profiles</string>
+    <string name="manager_backup_restore">Backup &amp; Restore</string>
+    <string name="manager_search_hint">Search installed mods…</string>
+    <string name="manager_empty_mods">No mods found in DewM/Mods yet. Download from the Mod Browser tab or tap \"Import .zip\".</string>
+    <string name="manager_enabled_count">%1$d enabled / %2$d total</string>
+    <string name="manager_missing_dep">Missing dependency: %1$s</string>
+    <string name="manager_disabled_dep">Dependency disabled: %1$s</string>
+    <string name="manager_outdated_dep">Dependency %1$s requires >= %2$s</string>
+    <string name="manager_conflict_warning">UniqueID conflict with: %1$s</string>
+    <string name="manager_update_available">Update available: v%1$s</string>
+    <string name="manager_delete_confirm_title">Delete Mod?</string>
+    <string name="manager_delete_confirm_body">Remove \"%1$s\" permanently from your Mods folder?</string>
+    <string name="manager_profile_create">Save Current Set as Profile</string>
+    <string name="manager_profile_name_hint">Profile name (e.g., Vanilla+, Expanded)</string>
+    <string name="manager_profile_apply">Apply</string>
+    <string name="manager_backup_mods">Backup Mods (.zip)</string>
+    <string name="manager_restore_mods">Restore Mods (.zip)</string>
+    <string name="manager_backup_saves">Backup Saves (.zip)</string>
+    <string name="manager_restore_saves">Restore Saves (.zip)</string>
+    <string name="manager_select_saves_folder">Select Saves Folder (SAF)</string>
+
+    <!-- Game Setup -->
+    <string name="setup_title">Game Setup &amp; Diagnostics</string>
+    <string name="setup_permissions_section">Permission Checklist</string>
+    <string name="setup_perm_all_files">All Files Access (Android 11+ Mods)</string>
+    <string name="setup_perm_all_files_desc">Enables direct java.io.File read/write for /storage/emulated/0/DewM/Mods, DewM/Saves, DewM/Backups, and Download/ without Android/data blocks.</string>
+    <string name="setup_perm_saf">Mods Folder (SAF Optional)</string>
+    <string name="setup_perm_saf_desc">Optional persisted Storage Access Framework folder for syncing or custom directories.</string>
+    <string name="setup_perm_install">Install Unknown Apps</string>
+    <string name="setup_perm_install_desc">Required by PackageInstaller to install the SMAPI Loader APK.</string>
+    <string name="setup_perm_notifications">Download Notifications</string>
+    <string name="setup_perm_notifications_desc">Shows WorkManager mod download and auto-extraction progress.</string>
+    <string name="setup_perm_shizuku">Shizuku (Optional)</string>
+    <string name="setup_perm_shizuku_desc">Optional alternative for restricted Android/data folders on Android 11–15.</string>
+    <string name="setup_file_demo_section">Shared Storage File I/O Test</string>
+    <string name="setup_file_demo_title">Test DewM Direct Storage Operations</string>
+    <string name="setup_file_demo_desc">Verify All Files Access with live actions: create DewM/Mods/TestMod, write &amp; read manifest.json, copy backup into DewM/Backups/, and scan DewM/Mods recursively.</string>
+    <string name="setup_file_demo_open">Open File I/O Test</string>
+    <string name="setup_compat_section">Device Compatibility</string>
+    <string name="setup_compat_android">Android Version</string>
+    <string name="setup_compat_abi">CPU ABI</string>
+    <string name="setup_compat_storage">Free Storage</string>
+    <string name="setup_compat_ram">Device RAM</string>
+    <string name="setup_compat_game">Stardew Valley APK</string>
+    <string name="setup_faq_section">Troubleshooting FAQ</string>
+
+    <string name="faq_q1">The game crashes right after launching SMAPI</string>
+    <string name="faq_a1">1) Check SMAPI Log for red ERROR lines.\n2) Ensure SMAPI matches your Stardew Valley version (SMAPI 4.x for Stardew 1.6.x) and use an unmodified official Stardew Valley install.\n3) Disable recently added mods in Mod Manager and test again.</string>
+    <string name="faq_q2">Black screen on startup or infinite loading</string>
+    <string name="faq_a2">Large mods like Stardew Valley Expanded can take 30–90 seconds on mobile on first load. Also make sure your device has at least 4 GB RAM and disable heavy texture recolor packs if memory runs low.</string>
+    <string name="faq_q3">SMAPI APK fails to install (Parse error / Conflict)</string>
+    <string name="faq_a3">Enable \"Install unknown apps\" for DewM, ensure at least 1.5 GB free storage, and uninstall any previously installed SMAPI build signed with a different key before re-installing.</string>
+    <string name="faq_q4">Android 11–15 blocks access to Android/data folder</string>
+    <string name="faq_a4">DewM uses /storage/emulated/0/DewM/Mods by default so you never hit Android/data blocks. To load those mods in SMAPI Launcher, tap \"Export SMAPI Pack\" or \"Sync to SAF\" and import the pack in SMAPI Launcher.</string>
+    <string name="faq_q5">Mod Manager says \"Missing Dependency\"</string>
+    <string name="faq_a5">Many mods require frameworks such as Content Patcher, SpaceCore, or Farm Type Manager. Search and download them directly in the Mod Browser tab and ensure they are enabled.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance &amp; Language</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_lang_system">System Default</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_th">ไทย (Thai)</string>
+    <string name="settings_mods_browser_section">Mods Folder &amp; Web Browser</string>
+    <string name="settings_mods_folder_desc">No API key required. Log in directly inside Mod Browser and auto-install .zip mods into your Android 11+ shared Mods directory:</string>
+    <string name="settings_clear_browser_cookies">Clear Browser Cookies / Log Out</string>
+    <string name="settings_smapi_section">SMAPI GitHub Source</string>
+    <string name="settings_smapi_repo_hint">https://github.com/NRTnarathip/SMAPILoader</string>
+    <string name="settings_storage_section">Storage &amp; Cache</string>
+    <string name="settings_clear_cache">Clear Download &amp; Patch Cache</string>
+    <string name="settings_replay_onboarding">Replay Onboarding Wizard</string>
+    <string name="settings_about_section">About DewM</string>
+    <string name="settings_app_name_label">App Name</string>
+    <string name="settings_developer_label">Developer</string>
+    <string name="settings_app_version">Version</string>
+    <string name="settings_package_id">Package</string>
+    <string name="settings_build_type">Build Type</string>
+    <string name="settings_saved_toast">Settings saved</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_downloads">Mod Downloads</string>
+    <string name="notif_channel_downloads_desc">Progress notifications for mod downloads and ZIP extraction.</string>
+    <string name="notif_download_title">Downloading %1$s</string>
+
+    <!-- All Files Access Gate & File I/O Demo -->
+    <string name="storage_gate_banner_title">All Files Access Not Enabled</string>
+    <string name="storage_gate_banner_why">Why DewM asks for this: read and write mod manifest.json files, extract downloaded .zip mods into /storage/emulated/0/DewM/Mods, and create backups in DewM/Backups/.</string>
+    <string name="storage_gate_banner_without">Without this permission: direct File I/O on Android 11+ shared storage will fail. You can still use Storage Access Framework (SAF) as a fallback.</string>
+    <string name="storage_gate_android_data_note">Android 11+ tip: DewM stores mods in /storage/emulated/0/DewM/Mods outside restricted /Android/data so installation works normally on all modern Android devices.</string>
+    <string name="storage_gate_still_missing">Permission is still off. Tap Open settings to enable it, or use SAF fallback.</string>
+    <string name="storage_gate_compact_hint">All files access is off — tap Open settings anytime to enable direct Android 11+ Mods folder access.</string>
+    <string name="storage_gate_btn_open_settings">Open settings</string>
+    <string name="storage_gate_btn_not_now">Not now</string>
+    <string name="storage_gate_btn_show_details">Details</string>
+    <string name="storage_gate_btn_use_saf">Use SAF Fallback</string>
+    <string name="storage_gate_dialog_title">Allow All Files Access?</string>
+    <string name="storage_gate_dialog_body">DewM uses All Files Access to read/write mod manifest.json files, auto-extract downloaded mods into /storage/emulated/0/DewM/Mods, and store backups in DewM/Backups/.\n\nNext, system Settings will open. Toggle \"Allow access to manage all files\" and press Back to return.</string>
+    <string name="storage_gate_dialog_body_legacy">DewM needs Storage permission (Read &amp; Write External Storage) to manage mods in DewM/Mods and store backups.\n\nIf you prefer not to grant this, Storage Access Framework (SAF) remains available as a fallback.</string>
+    <string name="storage_gate_dialog_body_legacy_settings">Storage permission was previously denied with \"Don\'t ask again\". Open App Settings → Permissions → Storage and enable it, then press Back to return.</string>
+    <string name="storage_gate_dialog_confirm_settings">Continue to Settings</string>
+    <string name="storage_gate_dialog_confirm_legacy">Allow Storage</string>
+
+    <string name="file_demo_title">DewM Shared Storage File I/O Test</string>
+    <string name="file_demo_status_granted">All Files Access: Granted (Direct File I/O Ready)</string>
+    <string name="file_demo_status_denied">All Files Access: Not Granted (SAF Fallback Mode)</string>
+    <string name="file_demo_paths_title">Target Shared Storage Paths</string>
+    <string name="file_demo_actions_title">File I/O Actions (Dispatchers.IO)</string>
+    <string name="file_demo_action_create_dir">1. Create DewM/Mods/TestMod</string>
+    <string name="file_demo_action_write_read">2. Write &amp; Read TestMod/manifest.json</string>
+    <string name="file_demo_action_copy_backup">3. Copy TestMod to DewM/Backups/</string>
+    <string name="file_demo_action_scan_mods">4. Scan DewM/Mods Recursively</string>
+    <string name="file_demo_log_title">Execution Log</string>
+    <string name="file_demo_log_clear">Clear</string>
+    <string name="file_demo_log_empty">Tap any action above to run a direct java.io.File operation and inspect the timestamped result here.</string>
+</resources>

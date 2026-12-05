@@ -40,3 +40,15 @@ game-locator.json
 *.apk
 *.apks
 *.xapk
+*.aab
+
+# Android / Gradle build caches and signing secrets
+.gradle/
+.kotlin/
+android/build/
+android/app/build/
+local.properties
+keystore/
+keystore.properties
+*.jks
+*.keystore

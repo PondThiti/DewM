@@ -1,240 +1,114 @@
-# MinimalModLoader
+# DewM (by NomeDesu)
 
-> **Mod Loader ต้นแบบสร้างจากศูนย์ด้วย C# (.NET 8)** ออกแบบสถาปัตยกรรมแบบ Modular คล้าย SMAPI แยกชั้นชัดเจนระหว่าง **Mod API Contract**, **Loader Engine**, **Cross-Platform Game Locator**, **Demo Game Host**, และ **Sample Mods**
+> **DewM — Android Stardew Valley Mod Companion, In-App Mod Browser & Cross-Platform C# Mod Loader Core (MinimalModLoader)**
+> พัฒนาโดย **NomeDesu** | เวอร์ชันล่าสุด **v2.0.0**
 
+![Android](https://img.shields.io/badge/Android-8.0%2B_(API_26%2B)-3DDC84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7F52FF?logo=kotlin&logoColor=white)
 ![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)
 ![C#](https://img.shields.io/badge/C%23-12-239120?logo=csharp&logoColor=white)
-![Harmony](https://img.shields.io/badge/Lib.Harmony-2.3.3-orange)
-![Tests](https://img.shields.io/badge/xUnit_Tests-10%2F10_Passing-brightgreen)
+![Release](https://img.shields.io/badge/Release-v2.0.0-brightgreen)
 
 ---
 
-## ภาพรวมสถาปัตยกรรม (Architecture)
+## จุดเด่นของ DewM v2.0.0
 
-```mermaid
-flowchart TD
-    Runner["MinimalModLoader.Runner (CLI Launcher)"] --> Locator["GameLocator (Cross-Platform Game Discovery)"]
-    Runner --> Loader["MinimalModLoader.Core (ModLoader Engine)"]
-    Runner --> Host["MinimalModLoader.GameHost (DemoGame / IBaseAssetProvider)"]
+1. **เว็บเบราว์เซอร์โหลดม็อดในตัว (ไม่ต้องใช้ Nexus API Key แล้ว)**
+   - เปิดหน้าเว็บ **Nexus Mods**, **ModDrop**, และ **SMAPI Mod Compatibility** ได้โดยตรงในแอป
+   - ล็อกอินบัญชีของตัวเองได้ทันทีพร้อมบันทึกคุกกี้/เซสชันข้ามการเปิดแอป
+   - ดักจับลิงก์ดาวน์โหลดไฟล์ `.zip` จากหน้าเว็บอัตโนมัติ (ส่งคุกกี้ล็อกอินของ WebView ไปด้วย) ตรวจสอบความปลอดภัย Zip-Slip และแตกไฟล์เข้าโฟลเดอร์ม็อดให้อัตโนมัติ
 
-    Loader --> Scanner["ModScanner (manifest.json)"]
-    Loader --> Resolver["DependencyResolver (SemVer + Topological Sort)"]
-    Loader --> ALC["ModAssemblyLoadContext (Collectible ALC per Mod)"]
-    Loader --> Assets["AssetManager (Cache + Priority Edits)"]
-    Loader --> Events["ModEventBus (Fault-Isolated Events)"]
-    Loader --> Registry["ModRegistryImpl (Cross-ALC Collectible Proxy)"]
+2. **ย้ายโฟลเดอร์เก็บและอ่านม็อดรองรับ Android 11–15 อย่างปกติ**
+   - ย้ายโฟลเดอร์ม็อดหลักออกมาอยู่นอก `/Android/data` ไปไว้ที่ **`/storage/emulated/0/DewM/Mods`**
+   - จัดการม็อดด้วย `java.io.File` โดยตรงผ่านสิทธิ์ **All Files Access** (เปิด/ปิดม็อดแบบเติม `.`, นำเข้า `.zip`, ลบม็อด, เช็ก Dependency / UniqueID ซ้ำ, เช็กอัปเดตผ่าน `smapi.io`, โปรไฟล์ม็อด, สำรองและกู้คืน)
+   - รองรับปุ่ม **Export SMAPI Pack (.zip)** และ **Sync to SAF Folder** สำหรับส่งชุดม็อดไปใช้งานร่วมกับ **SMAPI Launcher** ได้สะดวก
+   - รองรับสลับไปใช้ `/storage/emulated/0/StardewValley/Mods` หรือ SAF แบบกำหนดเองได้ตลอดเวลา
 
-    ALC --> Mod1["CropBonusMod (C# + Lib.Harmony + Content Packs)"]
-    ALC --> Mod2["GreetingMod (Dependency + Asset Override + Duck-Typed API)"]
-    Mod1 -.-> Pack["ExtraCropsPack (Pure JSON Content Pack)"]
+3. **DewM Mod Loader & ตัวติดตั้ง SMAPI Android**
+   - ตรวจจับตัวเกม Stardew Valley (`com.chucklefish.stardewvalley`) แท้จากเครื่อง / พื้นที่เก็บข้อมูล / SAF โดย **ไม่ฝังหรือแจกจ่ายไฟล์เกม APK**
+   - รองรับติดตั้ง **SMAPI Launcher APK** (`NRTnarathip/SMAPILoader`), **SMAPI Core ZIP** (`NRTnarathip/SMAPI-Android-1.6`), หรือเลือกไฟล์ **SMAPI APK ในเครื่อง** ติดตั้งได้ทันที
+   - มีหน้าดูบันทึกการทำงาน **SMAPI Log Viewer** กรองสี `ERROR` / `WARN` / `ALERT`
 
-    Mod1 --> Abstractions["MinimalModLoader.Abstractions (Public API Contract)"]
-    Mod2 --> Abstractions
-    Loader --> Abstractions
-    Host --> Abstractions
-```
+4. **MinimalModLoader Core (C# / .NET 8)**
+   - โมดูล Mod Loader ต้นแบบสถาปัตยกรรมแบบ Modular คล้าย SMAPI (`ModScanner`, `DependencyResolver`, `ModAssemblyLoadContext`, `AssetManager`, `ModEventBus`, `ModRegistryImpl` Collectible Dynamic Proxy, `GameLocator`)
+   - รองรับ `manifest.json` แบบ SMAPI (`MinimumApiVersion`, `UpdateKeys`, คอมเมนต์ `//` และ `/* */`, trailing comma)
+   - เพิ่ม **`ModFolderManager`**: ดีฟอลต์พาธ `/storage/emulated/0/DewM/Mods` บน Android 11+, คำสั่ง `--install-mod <zip>`, `--list-mods`, `--enable-mod`, `--disable-mod`
 
 ---
 
-## ความสามารถหลัก (Key Features)
+## ดาวน์โหลดแอป Android (APK)
 
-1. **Manifest Discovery (`ModScanner`)**
-   - สแกนหา `manifest.json` แบบ recursive ในโฟลเดอร์ `Mods/`
-   - ข้ามโฟลเดอร์ที่ขึ้นต้นด้วย `.` อัตโนมัติ (เช่น `.disabled`)
-   - แยก **C# Code Mod** (`EntryDll`) และ **Content Pack** (`ContentPackFor`) อัตโนมัติ
+ดาวน์โหลดไฟล์ติดตั้ง **`DewM-v2.0.0.apk`** ได้ที่หน้า [GitHub Releases](https://github.com/PondThiti/DewM/releases/latest)
 
-2. **Dependency Resolution & SemVer (`DependencyResolver`)**
-   - ตรวจสอบ `MinimumLoaderVersion`, `UniqueID` ซ้ำ และ `MinimumVersion` แบบ SemVer (`Major.Minor.Patch[-Prerelease]`)
-   - จัดลำดับการโหลดด้วย **Kahn's Topological Sort**
-   - ตรวจจับ **Circular Dependency** และข้ามม็อดที่ขาด Dependency หลักแบบ cascade โดยไม่กระทบม็อดอื่น พร้อมรองรับ Optional Dependency แบบพึ่งพากันโดยไม่ติด false cycle
-
-3. **Isolated Plugin Loading (`ModAssemblyLoadContext`)**
-   - โหลดแต่ละม็อดแยกใน Collectible `AssemblyLoadContext` (`isCollectible: true`)
-   - โหลดไฟล์ `.dll` ผ่าน `MemoryStream` เพื่อไม่ล็อกไฟล์บน Windows
-   - แชร์ Assembly แกนหลัก (`MinimalModLoader.Abstractions`, `MinimalModLoader.GameHost`, `0Harmony`) จาก Default ALC เพื่อให้ชนิดข้อมูลและ Harmony ทำงานร่วมกันได้
-
-4. **Asset Pipeline (`AssetManager`)**
-   - แคช Asset พร้อมรองรับการแทนที่ไฟล์ (`LoadFrom` / `LoadFromModFile`)
-   - รองรับการแก้ไขต่อยอดหลายชั้นตามลำดับความสำคัญ (`Early` → `Default` → `Late`)
-   - รองรับ `InvalidateCache()` เพื่อโหลด Asset ใหม่เมื่อค่าคอนฟิกเปลี่ยน
-
-5. **Fault-Isolated Event Bus (`ModEventBus`)**
-   - แยก `try/catch` ต่อม็อด เมื่อม็อดหนึ่งโยน Exception จะไม่ทำให้เกมหรือม็อดอื่นล่มตาม
-   - ยกเลิกการ subscribe Event ทั้งหมดของม็อดอัตโนมัติเมื่อ `Dispose()`
-
-6. **Runtime Patching (`Lib.Harmony`) & Clean Teardown**
-   - รองรับการแพตช์เมธอดเกมตอนรันไทม์ (`Prefix` / `Postfix`)
-   - ถอด Harmony patch (`UnpatchAll`) และ `Unload()` ทุก `AssemblyLoadContext` ในลำดับย้อนกลับเมื่อปิด Loader กลับสู่พฤติกรรม Vanilla อย่างสะอาด
-
-7. **Cross-ALC Inter-Mod API (Collectible Dynamic Proxy)**
-   - ม็อดหนึ่งเรียก API ของอีกม็อดผ่าน Interface ภายในตัวเองได้ทันทีแบบ Duck-Typed โดย **ไม่ต้องอ้างอิง DLL ของกันและกันตอนคอมไพล์**
-   - ใช้ `Reflection.Emit` แบบ `AssemblyBuilderAccess.RunAndCollect` ทำให้ใช้งานข้าม Collectible ALC ได้โดยไม่เกิด memory leak (แก้ข้อจำกัดของ `DispatchProxy` มาตรฐานใน .NET)
-
-8. **Cross-Platform `GameLocator` (ไม่ฝังไฟล์เกมในแอป)**
-   - ค้นหาตัวเกมภายนอกอัตโนมัติตามลำดับความสำคัญ:
-     1. CLI Argument (`--game-path`)
-     2. Environment Variable (`MINIMAL_MOD_LOADER_GAME_PATH` / `STARDEW_GAME_PATH`)
-     3. ไฟล์ตั้งค่าที่บันทึกไว้ (`game-locator.json`)
-     4. Custom Platform Provider (`IGameLocationProvider` สำหรับต่อกับ Android `PackageManager` / SAF ในอนาคต)
-     5. พาธติดตั้งมาตรฐาน (Steam + `libraryfolders.vdf`, GOG, Xbox)
-     6. สแกนโฟลเดอร์และไดรฟ์แบบจำกัดความลึก (`MaxScanDepth`, `MaxVisitedDirectories`)
-   - ตรวจยืนยันทั้งโฟลเดอร์เกม PC (`Stardew Valley.dll` + `Content/`) และไฟล์ Android (`.apk`, `.apks`, `.xapk`) ด้วยตัวอ่าน **Binary XML `AndroidManifest.xml`** (`AndroidBinaryXmlInspector` รองรับทั้ง UTF-8 และ UTF-16 string pool โดยไม่ต้องแตกไฟล์ลงดิสก์)
+### การตั้งค่าเริ่มต้นบน Android 11+ (รวมถึง Xiaomi / POCO HyperOS)
+1. ติดตั้ง `DewM-v2.0.0.apk` (แพ็กเกจ `com.nomedesu.dewm`)
+2. เปิดแอป → แท็บ **จัดการม็อด** → กด **อนุญาตเข้าถึงไฟล์ทั้งหมด (All Files Access)** แอปจะสร้างโฟลเดอร์ `/storage/emulated/0/DewM/Mods` ให้อัตโนมัติ
+3. ไปที่แท็บ **เว็บม็อด** → ล็อกอิน Nexus Mods ด้วยบัญชีของคุณเอง → กดดาวน์โหลดม็อด `.zip` → แอปจะดาวน์โหลดและแตกเข้า `DewM/Mods` ให้ทันที
+4. หากใช้ **SMAPI Launcher (`abc.smapi.gameloader`)** สามารถกดปุ่ม **ส่งออกแพ็ก .zip ให้ SMAPI** หรือ **ซิงก์ไปโฟลเดอร์ SAF** เพื่อนำไปเปิดเล่นใน SMAPI Launcher ได้ทันที
 
 ---
 
-## โครงสร้างโปรเจกต์ (Project Structure)
+## โครงสร้างโปรเจกต์ (Repository Structure)
 
 ```text
-MinimalModLoader/
-├── Directory.Build.props                    # ตั้งค่า .NET 8 / C# 12 / Nullable ร่วมทั้ง Solution
-├── MinimalModLoader.sln                     # Solution file รวมทุกโปรเจกต์
-├── src/
-│   ├── MinimalModLoader.Abstractions/       # สัญญา Public API (IMod, ModBase, IModHelper, SemVer, IGameLocator ฯลฯ)
-│   ├── MinimalModLoader.Core/               # ตัวเครื่อง Loader หลัก + โมดูล GameLocator
-│   │   └── GameLocator/                     # GameLocator, GamePathInspector, AndroidBinaryXmlInspector, Providers
-│   ├── MinimalModLoader.GameHost/           # เกมจำลอง (DemoGame, PricingEngine, CropDefinition)
-│   └── MinimalModLoader.Runner/             # CLI Launcher + auto-stage Sample Mods ลงโฟลเดอร์ Mods/
-├── samples/
-│   ├── CropBonusMod/                        # Sample C# Mod: config.json + Lib.Harmony + Content Pack + Inter-Mod API
-│   ├── GreetingMod/                         # Sample C# Mod: Dependency + Asset Override + Cross-ALC Duck-Typed API
-│   └── ExtraCropsPack/                      # Sample Content Pack: JSON ล้วน (AncientFruit, SweetGemBerry)
-└── tests/
-    └── MinimalModLoader.Tests/              # ชุดทดสอบ xUnit (ModLoaderTests + GameLocatorTests)
+DewM/
+├── android/                                 # แอป Android DewM (Kotlin + Jetpack Compose + Hilt + Room + WebView)
+│   ├── app/src/main/java/com/stardewhub/app/
+│   │   ├── core/apk/                        # GameDetector, ApkManifestInspector, SmapiPatcherEngine, ApkSignerHelper
+│   │   ├── core/storage/                    # DirectModStorageHelper (Android 11+), SafStorageHelper, ZipExtractor, ShizukuHelper
+│   │   ├── ui/store/                        # Embedded WebView Mod Browser (Nexus Mods / ModDrop / Auto-Download)
+│   │   ├── ui/manager/                      # Mod Manager (Direct DewM/Mods + Profiles + Backup + SMAPI Pack Export)
+│   │   ├── ui/smapi/                        # SMAPI Loader Installer (GitHub + Local APK) & Log Viewer
+│   │   └── ui/settings/                     # Theme, Language (TH/EN), Mods Path, Browser Session, About DewM
+├── src/                                     # MinimalModLoader C# (.NET 8) Core Engine
+│   ├── MinimalModLoader.Abstractions/       # Public Mod API Contract + SMAPI-compatible Manifest
+│   ├── MinimalModLoader.Core/               # Loader Engine, ModFolderManager, GameLocator
+│   ├── MinimalModLoader.GameHost/           # Demo Game Host
+│   └── MinimalModLoader.Runner/             # CLI Runner (--install-mod, --list-mods, --locate-only)
+├── samples/                                 # Sample C# Mods & JSON Content Pack
+├── tests/MinimalModLoader.Tests/            # xUnit Test Suite (12/12 Passing)
+└── MinimalModLoader.sln
 ```
 
 ---
 
-## ความต้องการของระบบ (Prerequisites)
+## วิธี Build จากซอร์สโค้ด
 
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (`net8.0` / C# 12)
-
----
-
-## วิธี Build, ทดสอบ และรันใช้งาน
-
+### 1. Android App (`android/`)
+- ต้องใช้ **JDK 17** และ **Android SDK (compileSdk 35)**
 ```bash
-# 1. Build ทั้ง Solution (จะ stage ม็อดตัวอย่างลงโฟลเดอร์ Mods/ อัตโนมัติ)
-dotnet build MinimalModLoader.sln
+cd android
+./gradlew assembleRelease
+```
 
-# 2. รันชุดทดสอบ xUnit ทั้งหมด (10 Tests)
+### 2. MinimalModLoader Core (`.NET 8`)
+```bash
+# Build และรันชุดทดสอบ xUnit ทั้งหมด (12 Tests)
 dotnet test MinimalModLoader.sln
 
-# 3. ค้นหาตัวเกมทั้งหมดในเครื่อง (ไม่รันเกมเดโม)
-dotnet run --project src/MinimalModLoader.Runner -- --locate-only
+# ติดตั้งม็อด .zip ลงโฟลเดอร์ Mods
+dotnet run --project src/MinimalModLoader.Runner -- --install-mod path/to/mod.zip
 
-# 4. รันเดโม Mod Loader เต็มรูปแบบ (Vanilla -> Modded -> Post-Unload)
+# ดูรายการม็อดทั้งหมด
+dotnet run --project src/MinimalModLoader.Runner -- --list-mods
+
+# รันเดโม Mod Loader เต็มรูปแบบ
 dotnet run --project src/MinimalModLoader.Runner
 ```
 
-> **หมายเหตุ (Windows):** หากในเครื่องติดตั้ง .NET 8 SDK ไว้เฉพาะ User Profile (เช่น `%LOCALAPPDATA%\Microsoft\dotnet\dotnet.exe`) ให้เรียกผ่านพาธนั้นแทน `dotnet`
-
-### ตัวเลือก CLI ของ `MinimalModLoader.Runner`
-
-| Flag | คำอธิบาย |
-| :--- | :--- |
-| `--game-path <path>` | ระบุโฟลเดอร์เกมหรือไฟล์ `.apk` / `.apks` / `.xapk` โดยตรง |
-| `--save-game-path <path>` | ตรวจยืนยันและบันทึกพาธเกมลงไฟล์ `game-locator.json` |
-| `--search-root <dir>` | เพิ่มโฟลเดอร์สำหรับสแกนหาตัวเกม (ใส่ได้หลายครั้ง) |
-| `--config <file>` | กำหนดพาธไฟล์ `game-locator.json` เอง |
-| `--locate-only` | แสดงผลตัวเกมทั้งหมดที่ตรวจพบแล้วจบการทำงาน |
-| `--no-drive-scan` | ข้ามการสแกนไดรฟ์หลักทั้งหมด |
-| `--mods-dir <dir>` | กำหนดโฟลเดอร์ `Mods/` เอง |
-| `-h`, `--help` | แสดงรายการคำสั่งทั้งหมด |
-
 ---
 
-## ตัวอย่างผลลัพธ์จากการรัน Demo
+## บันทึกการเปลี่ยนแปลง (Changelog)
 
-- **Vanilla (ก่อนโหลดม็อด):**
-  - `Strings/Greeting`: `"Welcome to Minimal Valley! (Base Game Asset)"`
-  - ขาย Parsnip 10 ชิ้น = **`350g`**
-- **Modded (หลังโหลด `CropBonusMod` → `GreetingMod` + `ExtraCropsPack`):**
-  - `GreetingMod` เชื่อมต่อ API ของ `CropBonusMod` ข้าม Collectible ALC สำเร็จ (`Multiplier=1.5x, ContentPackCrops=2`)
-  - `Strings/Greeting` ถูกแทนที่ด้วยไฟล์ `GreetingMod/assets/greeting.txt`
-  - `Data/Crops` เพิ่มจาก 3 พืชเป็น **6 พืช** (`Starfruit` จาก C# Mod + `AncientFruit` และ `SweetGemBerry` จาก JSON Content Pack)
-  - Harmony Postfix คูณราคาขาย 1.5x: ขาย Parsnip 10 ชิ้น = **`525g`**, ขาย AncientFruit 2 ชิ้น = **`1650g`**
-- **Post-Unload (หลัง `ModLoader.Dispose()`):**
-  - ขาย Parsnip 10 ชิ้น กลับมาเป็น **`350g`** (Harmony ถูกถอดออกสะอาด)
+### v2.0.0 — Rebrand to **DewM** (by **NomeDesu**)
+- เปลี่ยนชื่อแอปและรีโพซิทอรีเป็น **DewM** (`com.nomedesu.dewm`) พร้อมเครดิตผู้พัฒนา **NomeDesu**
+- **เปลี่ยนหน้าโหลดม็อดเป็น WebView ในตัว** — ไม่ต้องขอ/ใส่ Nexus Mods API Key แล้ว ล็อกอินหน้าเว็บเองได้ตรงๆ พร้อมดักจับการดาวน์โหลด `.zip` และแตกเข้าโฟลเดอร์ม็อดอัตโนมัติ
+- **ย้ายที่เก็บและอ่านม็อดสำหรับ Android 11+** — ใช้ `/storage/emulated/0/DewM/Mods` ผ่าน Direct File I/O (`All Files Access`) เป็นค่าเริ่มต้น พร้อมส่งออกแพ็ก `.zip` และซิงก์ไปโฟลเดอร์ SMAPI SAF
+- **อัปเกรดตัวติดตั้ง SMAPI** — เพิ่มปุ่มสลับพรีเซ็ต `SMAPILoader` / `SMAPI-Android-1.6`, รองรับติดตั้ง SMAPI APK จากไฟล์ในเครื่อง และข้ามการก็อปปี้ตัวเกมซ้ำเมื่อติดตั้ง Standalone SMAPI Loader APK
+- **อัปเกรด MinimalModLoader (C# / .NET 8)** — รองรับฟิลด์ `MinimumApiVersion` / `UpdateKeys`, เพิ่ม `ModFolderManager` (พาธ `/storage/emulated/0/DewM/Mods` บน Android 11+, ติดตั้ง `.zip` ป้องกัน Zip-Slip, เปิด/ปิดม็อด) และเพิ่มชุดทดสอบ xUnit เป็น 12/12 ผ่านทั้งหมด
 
----
-
-## การเขียนม็อดตัวอย่าง (Writing a Mod)
-
-### 1. C# Mod (`manifest.json` + `ModBase`)
-
-```json
-{
-  "UniqueID": "Author.MyMod",
-  "Name": "My Mod",
-  "Author": "YourName",
-  "Version": "1.0.0",
-  "MinimumLoaderVersion": "1.0.0",
-  "EntryDll": "MyMod.dll",
-  "Dependencies": []
-}
-```
-
-```csharp
-using MinimalModLoader.Abstractions;
-
-public sealed class MyMod : ModBase
-{
-    public override void Entry(IModHelper helper)
-    {
-        helper.Events.GameLaunched += (_, _) =>
-            Monitor.Log("MyMod initialized!");
-    }
-}
-```
-
-### 2. Pure JSON Content Pack (`manifest.json` + `content.json`)
-
-```json
-{
-  "UniqueID": "Author.ExtraCropsPack",
-  "Name": "Extra Crops Pack",
-  "Author": "YourName",
-  "Version": "1.0.0",
-  "ContentPackFor": {
-    "UniqueID": "Minimal.CropBonusMod",
-    "MinimumVersion": "1.0.0"
-  }
-}
-```
-
----
-
-## ชุดทดสอบ (Test Coverage — 10/10 Passing)
-
-- **ModLoader Core (`ModLoaderTests.cs` — 6 tests):**
-  - `SemVer` parsing & comparison (รวม prerelease)
-  - Topological sort, missing dependency cascade, และ circular dependency detection
-  - Mutual optional dependencies (ไม่เกิด false cycle)
-  - Asset Pipeline (replacement, priority ordering `Early` → `Late`, cache & invalidation)
-  - Event Bus fault isolation (ม็อดหนึ่งโยน exception ไม่กระทบม็อดอื่น)
-  - End-to-End: โหลด Sample Mods + Content Pack + Harmony Patch + Cross-ALC Duck-Typed API + Clean Unload
-- **GameLocator (`GameLocatorTests.cs` — 4 tests):**
-  - Binary `AndroidManifest.xml` parser (UTF-16 / UTF-8) และคัดกรองแพ็กเกจอื่นทิ้ง
-  - Bundle inspector สำหรับ `.xapk` (`manifest.json`) และ `.apks` (nested `base.apk`)
-  - ลำดับความสำคัญของการค้นหา (CLI > Env > Config > FileSystem Scan)
-  - Pluggable `IGameLocationProvider` สำหรับต่อยอดบน Android (`content://` SAF / `PackageManager`)
-
----
-
-## บันทึกการพัฒนา (Changelog)
+### v1.2.0
+- เพิ่มระบบค้นหาตัวเกม 3 ระดับ (Installed App / Storage Scan / SAF) และ Binary XML Manifest Inspector
 
 ### v1.0.0
-- วางโครงสร้าง Solution และแยกชั้น Public API (`MinimalModLoader.Abstractions`) กับ Core Engine (`MinimalModLoader.Core`)
-- พัฒนาระบบหลัก 7 ส่วน: `ModScanner`, `DependencyResolver`, `ModAssemblyLoadContext`, `AssetManager`, `ModEventBus`, `ModRegistryImpl` (Collectible Dynamic Proxy), และ `ModLoader`
-- เพิ่ม `MinimalModLoader.GameHost` (`DemoGame`, `PricingEngine`) และ `MinimalModLoader.Runner`
-- สร้างม็อดตัวอย่าง 3 ตัว (`CropBonusMod`, `GreetingMod`, `ExtraCropsPack`)
-- เพิ่มโมดูล `GameLocator` ค้นหาตัวเกมภายนอกอัตโนมัติ (PC + Android `.apk`/`.apks`/`.xapk` พร้อม Binary XML Inspector) โดยไม่ฝังไฟล์เกมไว้ในโปรเจกต์
-- เพิ่มชุดทดสอบ xUnit ครบ 10 กรณีทดสอบ (ผ่าน 100%, 0 warnings)
-
----
-
-## แนวทางต่อยอดสู่เกมจริง / .NET for Android
-
-- **เปลี่ยน Game Host:** แทนที่ `DemoGame` (`IBaseAssetProvider`) ด้วยตัวอ่าน Asset จากเกมจริง (เช่น MonoGame `ContentManager`)
-- **ขยาย Game Events:** เพิ่ม Event จาก Game Loop จริง (Input, Rendering, SaveLoaded ฯลฯ) ลงใน `IModEvents`
-- **รันบน Android (`.NET for Android`):** ใช้ `MinimalModLoader.Abstractions` และ `MinimalModLoader.Core` ต่อได้ทันที พร้อมลงทะเบียน `IGameLocationProvider` สำหรับ Android `PackageManager` / SAF และตั้งค่า `<RunAOTCompilation>false</RunAOTCompilation>` เพื่อให้ Mono Interpreter/JIT รองรับ `AssemblyLoadContext` และ `Lib.Harmony`
+- เปิดตัวโครงสร้าง MinimalModLoader C# (.NET 8) Core Engine และชุดทดสอบ xUnit 10 กรณี

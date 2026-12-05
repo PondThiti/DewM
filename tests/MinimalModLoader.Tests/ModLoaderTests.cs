@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using MinimalModLoader.Abstractions;
 using MinimalModLoader.Core;
 using MinimalModLoader.GameHost;
@@ -177,6 +178,97 @@ public sealed class ModLoaderTests
 
         // After Dispose(), Harmony must be cleanly unpatched back to vanilla behavior
         Assert.Equal(350, PricingEngine.CalculateSellPrice("Parsnip", 35, 10));
+    }
+
+    [Fact]
+    public void ModFolderManager_ResolvesAndroid11SharedPath_InstallsZip_AndTogglesEnabled()
+    {
+        var androidPath = ModFolderManager.ResolveDefaultModsDirectory(
+            explicitModsDir: null,
+            isAndroidOverride: true,
+            envReader: _ => null);
+        Assert.Equal(ModFolderManager.AndroidDefaultModsPath, androidPath);
+
+        var tempRoot = Path.Combine(Path.GetTempPath(), $"dewm_test_{Guid.NewGuid():N}");
+        var modsDir = Path.Combine(tempRoot, "DewM", "Mods");
+        var zipPath = Path.Combine(tempRoot, "SamplePack.zip");
+
+        try
+        {
+            Directory.CreateDirectory(tempRoot);
+            using (var archive = ZipFile.Open(zipPath, ZipArchiveMode.Create))
+            {
+                var entry = archive.CreateEntry("SampleSmapiPack/manifest.json");
+                using var writer = new StreamWriter(entry.Open());
+                writer.Write("""
+                {
+                  // SMAPI-style comment and trailing comma
+                  "Name": "Sample SMAPI Pack",
+                  "Author": "NomeDesu",
+                  "Version": "2.0.0",
+                  "UniqueID": "NomeDesu.SamplePack",
+                  "MinimumApiVersion": "4.0.0",
+                  "UpdateKeys": ["Nexus:12345"],
+                  "ContentPackFor": {
+                    "UniqueID": "Pathoschild.ContentPatcher",
+                  },
+                }
+                """);
+            }
+
+            var installResult = ModFolderManager.InstallModZip(zipPath, modsDir);
+            Assert.Equal(1, installResult.ExtractedFiles);
+            Assert.Contains("SampleSmapiPack", installResult.TopLevelFolders);
+
+            var listed = ModFolderManager.ListAllMods(modsDir);
+            var mod = Assert.Single(listed);
+            Assert.True(mod.IsEnabled);
+            Assert.Equal("NomeDesu.SamplePack", mod.Manifest?.UniqueID);
+            Assert.Equal("4.0.0", mod.Manifest?.MinimumApiVersion);
+            Assert.Contains("Nexus:12345", mod.Manifest?.UpdateKeys ?? []);
+
+            // Toggle disable -> leading dot, then re-enable
+            var disabledPath = ModFolderManager.SetModEnabled(mod.FolderPath, enable: false);
+            Assert.StartsWith(".", Path.GetFileName(disabledPath));
+            var afterDisable = Assert.Single(ModFolderManager.ListAllMods(modsDir));
+            Assert.False(afterDisable.IsEnabled);
+
+            var reEnabledPath = ModFolderManager.SetModEnabled(disabledPath, enable: true);
+            Assert.Equal("SampleSmapiPack", Path.GetFileName(reEnabledPath));
+            var afterEnable = Assert.Single(ModFolderManager.ListAllMods(modsDir));
+            Assert.True(afterEnable.IsEnabled);
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot))
+                Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ModFolderManager_BlocksZipSlipArchiveEntries()
+    {
+        var tempRoot = Path.Combine(Path.GetTempPath(), $"dewm_zipslip_{Guid.NewGuid():N}");
+        var modsDir = Path.Combine(tempRoot, "Mods");
+        var badZip = Path.Combine(tempRoot, "malicious.zip");
+
+        try
+        {
+            Directory.CreateDirectory(tempRoot);
+            using (var archive = ZipFile.Open(badZip, ZipArchiveMode.Create))
+            {
+                var entry = archive.CreateEntry("../../escape.txt");
+                using var writer = new StreamWriter(entry.Open());
+                writer.Write("evil");
+            }
+
+            Assert.Throws<InvalidDataException>(() => ModFolderManager.InstallModZip(badZip, modsDir));
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot))
+                Directory.Delete(tempRoot, recursive: true);
+        }
     }
 
     private static DiscoveredMod MakeDiscovered(

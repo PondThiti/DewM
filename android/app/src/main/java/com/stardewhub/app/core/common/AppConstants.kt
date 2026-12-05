@@ -1,0 +1,48 @@
+package com.stardewhub.app.core.common
+
+object AppConstants {
+    const val APP_NAME = "DewM"
+    const val DEVELOPER_NAME = "NomeDesu"
+    const val DEWM_GITHUB_REPO = "https://github.com/PondThiti/DewM"
+
+    const val STARDEW_PACKAGE = "com.chucklefish.stardewvalley"
+    const val PLAY_STORE_MARKET_URI = "market://details?id=$STARDEW_PACKAGE"
+    const val PLAY_STORE_WEB_URI = "https://play.google.com/store/apps/details?id=$STARDEW_PACKAGE"
+
+    val SMAPI_KNOWN_PACKAGES = listOf(
+        "abc.smapi.gameloader",
+        "com.zane.smapiinstaller"
+    )
+    const val PRIMARY_SMAPI_PACKAGE = "abc.smapi.gameloader"
+
+    const val DEFAULT_SMAPI_LOADER_REPO = "https://github.com/NRTnarathip/SMAPILoader"
+    const val DEFAULT_SMAPI_CORE_REPO = "https://github.com/NRTnarathip/SMAPI-Android-1.6"
+    const val DEFAULT_SMAPI_GITHUB_REPO = DEFAULT_SMAPI_LOADER_REPO
+
+    // Android 11+ directly accessible shared storage paths (outside restricted Android/data)
+    const val DEFAULT_MODS_RELATIVE_PATH = "DewM/Mods"
+    const val LEGACY_MODS_RELATIVE_PATH = "StardewValley/Mods"
+    const val DEFAULT_SAVES_RELATIVE_PATH = "DewM/Saves"
+    const val DEFAULT_BACKUPS_RELATIVE_PATH = "DewM/Backups"
+    const val DEFAULT_LOGS_RELATIVE_PATH = "DewM/Logs"
+    const val DEFAULT_DOWNLOADS_RELATIVE_PATH = "DewM/Downloads"
+
+    // Embedded WebView mod portals (user logs in natively — no API key required)
+    const val NEXUS_STARDEW_URL = "https://www.nexusmods.com/games/stardewvalley/mods"
+    const val NEXUS_LOGIN_URL = "https://users.nexusmods.com/auth/sign_in"
+    const val MODDROP_STARDEW_URL = "https://www.moddrop.com/stardew-valley/mods"
+    const val SMAPI_COMPAT_URL = "https://smapi.io/mods"
+
+    const val GITHUB_API_BASE_URL = "https://api.github.com/"
+    const val NEXUS_API_BASE_URL = "https://api.nexusmods.com/v1/"
+    const val SMAPI_WEB_API_BASE_URL = "https://smapi.io/api/"
+    const val NEXUS_GAME_DOMAIN = "stardewvalley"
+
+    const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
+
+    const val DOWNLOAD_NOTIFICATION_CHANNEL_ID = "dewm_mod_downloads"
+    const val ACTION_INSTALL_RESULT = "com.nomedesu.dewm.ACTION_INSTALL_RESULT"
+
+    const val MIN_RECOMMENDED_FREE_BYTES = 1_500_000_000L // 1.5 GB
+    const val MIN_RECOMMENDED_RAM_BYTES = 3_500_000_000L  // ~3.5 GB
+}

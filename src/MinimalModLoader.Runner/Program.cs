@@ -3,12 +3,16 @@ using MinimalModLoader.Core;
 using MinimalModLoader.Core.GameLocator;
 using MinimalModLoader.GameHost;
 
-var modsDirectory = Path.Combine(AppContext.BaseDirectory, "Mods");
+string? explicitModsDir = null;
 var configPath = Path.Combine(AppContext.BaseDirectory, "game-locator.json");
 string? explicitGamePath = null;
 string? saveGamePath = null;
+string? installZipPath = null;
+string? enableFolderName = null;
+string? disableFolderName = null;
 var extraSearchRoots = new List<string>();
 var locateOnly = false;
+var listModsOnly = false;
 var includeDriveScan = true;
 
 for (var i = 0; i < args.Length; i++)
@@ -16,13 +20,25 @@ for (var i = 0; i < args.Length; i++)
     switch (args[i])
     {
         case "--mods-dir" when i + 1 < args.Length:
-            modsDirectory = Path.GetFullPath(args[++i]);
+            explicitModsDir = args[++i];
             break;
         case "--game-path" when i + 1 < args.Length:
             explicitGamePath = args[++i];
             break;
         case "--save-game-path" when i + 1 < args.Length:
             saveGamePath = args[++i];
+            break;
+        case "--install-mod" when i + 1 < args.Length:
+            installZipPath = args[++i];
+            break;
+        case "--enable-mod" when i + 1 < args.Length:
+            enableFolderName = args[++i];
+            break;
+        case "--disable-mod" when i + 1 < args.Length:
+            disableFolderName = args[++i];
+            break;
+        case "--list-mods":
+            listModsOnly = true;
             break;
         case "--search-root" when i + 1 < args.Length:
             extraSearchRoots.Add(args[++i]);
@@ -43,10 +59,53 @@ for (var i = 0; i < args.Length; i++)
     }
 }
 
+var modsDirectory = ModFolderManager.ResolveDefaultModsDirectory(explicitModsDir);
+
 Console.WriteLine("============================================================");
-Console.WriteLine("  MinimalModLoader (C# / .NET 8) — From-Scratch Demo Host");
+Console.WriteLine("  DewM / MinimalModLoader v2.0.0 — Made by NomeDesu");
 Console.WriteLine("============================================================");
+Console.WriteLine($"  Mods Directory : {modsDirectory}");
 Console.WriteLine();
+
+if (!string.IsNullOrWhiteSpace(installZipPath))
+{
+    var installed = ModFolderManager.InstallModZip(installZipPath, modsDirectory);
+    Console.WriteLine($"[ModInstaller] Extracted {installed.ExtractedFiles} file(s) into '{installed.TargetModsDirectory}'.");
+    if (installed.TopLevelFolders.Count > 0)
+        Console.WriteLine($"               Folder(s): {string.Join(", ", installed.TopLevelFolders)}");
+    return;
+}
+
+if (!string.IsNullOrWhiteSpace(enableFolderName))
+{
+    var target = Path.Combine(modsDirectory, enableFolderName);
+    var updated = ModFolderManager.SetModEnabled(target, enable: true);
+    Console.WriteLine($"[ModManager] Enabled mod folder -> '{updated}'");
+    return;
+}
+
+if (!string.IsNullOrWhiteSpace(disableFolderName))
+{
+    var target = Path.Combine(modsDirectory, disableFolderName);
+    var updated = ModFolderManager.SetModEnabled(target, enable: false);
+    Console.WriteLine($"[ModManager] Disabled mod folder -> '{updated}'");
+    return;
+}
+
+if (listModsOnly)
+{
+    var entries = ModFolderManager.ListAllMods(modsDirectory);
+    Console.WriteLine($"[ModManager] Found {entries.Count} mod(s) in '{modsDirectory}':");
+    foreach (var entry in entries)
+    {
+        var state = entry.IsEnabled ? "ENABLED " : "DISABLED";
+        var name = entry.Manifest?.Name ?? entry.FolderName;
+        var ver = entry.Manifest?.Version ?? "?";
+        var id = entry.Manifest?.UniqueID ?? "n/a";
+        Console.WriteLine($"  [{state}] {name} v{ver} ({id}) -> {entry.FolderName}");
+    }
+    return;
+}
 
 // 0) Locate external game installation or verified Android APK/bundle anywhere on the system
 var locator = new GameLocator();
@@ -156,12 +215,16 @@ Console.WriteLine($"[Post-Unload] Sell 10x Parsnip  : {postUnloadParsnip}g (Harm
 
 static void PrintUsage()
 {
-    Console.WriteLine("MinimalModLoader.Runner options:");
+    Console.WriteLine("DewM / MinimalModLoader.Runner options (by NomeDesu):");
+    Console.WriteLine("  --mods-dir <dir>         Directory containing mod folders (Android 11+ default: /storage/emulated/0/DewM/Mods)");
+    Console.WriteLine("  --install-mod <file.zip> Verify and extract a mod .zip archive into Mods directory");
+    Console.WriteLine("  --list-mods              List all installed mods (enabled and disabled)");
+    Console.WriteLine("  --enable-mod <folder>    Enable a dot-prefixed mod folder");
+    Console.WriteLine("  --disable-mod <folder>   Disable a mod folder by adding leading '.'");
     Console.WriteLine("  --game-path <path>       Explicitly specify game directory or .apk/.apks/.xapk");
     Console.WriteLine("  --save-game-path <path>  Verify and save game path into game-locator.json");
     Console.WriteLine("  --search-root <dir>      Additional directory to scan (repeatable)");
     Console.WriteLine("  --config <file>          Path to game-locator.json config file");
     Console.WriteLine("  --locate-only            Print discovered game locations and exit");
     Console.WriteLine("  --no-drive-scan          Skip scanning mounted drive roots");
-    Console.WriteLine("  --mods-dir <dir>         Directory containing mod folders");
 }

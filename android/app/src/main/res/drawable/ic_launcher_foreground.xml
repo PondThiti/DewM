@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Stardew-inspired pixel golden sprout / starfruit silhouette -->
+    <path
+        android:fillColor="#F4C542"
+        android:pathData="M54,24 L62,42 L82,45 L67,58 L71,78 L54,68 L37,78 L41,58 L26,45 L46,42 Z" />
+    <path
+        android:fillColor="#6D4C2F"
+        android:pathData="M50,18 L58,18 L58,28 L50,28 Z" />
+    <path
+        android:fillColor="#8BC34A"
+        android:pathData="M58,20 L70,16 L66,26 L58,24 Z" />
+</vector>
