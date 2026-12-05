@@ -5,19 +5,28 @@ object AppConstants {
     const val DEVELOPER_NAME = "NomeDesu"
     const val DEWM_GITHUB_REPO = "https://github.com/PondThiti/DewM"
 
+    // MiniDew — Dew-M's own standalone Mod Loader APK (Powered by MinimalModLoader, zero SMAPI)
+    const val MINIDEW_APP_NAME = "MiniDew"
+    const val MINIDEW_PACKAGE = "com.nomedesu.minidew"
+    const val MINIDEW_VERSION_NAME = "1.0.0"
+    const val MINIDEW_ENGINE_VERSION = "2.1.0"
+    const val MINIDEW_BASE_APK_ASSET = "minidew/minidew-base.apk"
+    const val MINIDEW_RUNTIME_ASSET_DIR = "minidew/runtime"
+    const val MINIDEW_LOG_FILENAME = "MiniDew-latest.txt"
+
     const val STARDEW_PACKAGE = "com.chucklefish.stardewvalley"
+    val STARDEW_KNOWN_PACKAGES = listOf(
+        "com.chucklefish.stardewvalley",
+        "com.chucklefish.stardewvalleysamsung"
+    )
     const val PLAY_STORE_MARKET_URI = "market://details?id=$STARDEW_PACKAGE"
     const val PLAY_STORE_WEB_URI = "https://play.google.com/store/apps/details?id=$STARDEW_PACKAGE"
 
-    val SMAPI_KNOWN_PACKAGES = listOf(
-        "abc.smapi.gameloader",
-        "com.zane.smapiinstaller"
-    )
-    const val PRIMARY_SMAPI_PACKAGE = "abc.smapi.gameloader"
+    // Loader packages detected by DewM (exclusively our own MiniDew loader — no external SMAPI)
+    val SMAPI_KNOWN_PACKAGES = listOf(MINIDEW_PACKAGE)
+    const val PRIMARY_SMAPI_PACKAGE = MINIDEW_PACKAGE
 
-    const val DEFAULT_SMAPI_LOADER_REPO = "https://github.com/NRTnarathip/SMAPILoader"
-    const val DEFAULT_SMAPI_CORE_REPO = "https://github.com/NRTnarathip/SMAPI-Android-1.6"
-    const val DEFAULT_SMAPI_GITHUB_REPO = DEFAULT_SMAPI_LOADER_REPO
+    const val DEFAULT_SMAPI_GITHUB_REPO = DEWM_GITHUB_REPO
 
     // Android 11+ directly accessible shared storage paths (outside restricted Android/data)
     const val DEFAULT_MODS_RELATIVE_PATH = "DewM/Mods"
@@ -26,6 +35,7 @@ object AppConstants {
     const val DEFAULT_BACKUPS_RELATIVE_PATH = "DewM/Backups"
     const val DEFAULT_LOGS_RELATIVE_PATH = "DewM/Logs"
     const val DEFAULT_DOWNLOADS_RELATIVE_PATH = "DewM/Downloads"
+    const val DEFAULT_BUILDS_RELATIVE_PATH = "DewM/Builds"
 
     // Embedded WebView mod portals (user logs in natively — no API key required)
     const val NEXUS_STARDEW_URL = "https://www.nexusmods.com/games/stardewvalley/mods"

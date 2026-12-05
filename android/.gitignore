@@ -3,6 +3,7 @@
 .kotlin/
 build/
 app/build/
+minidew/build/
 
 # Local environment & signing secrets
 local.properties
@@ -13,6 +14,7 @@ keystore.properties
 
 # Built application files
 *.apk
+!app/src/main/assets/minidew/minidew-base.apk
 *.aab
 *.ap_
 *.dex

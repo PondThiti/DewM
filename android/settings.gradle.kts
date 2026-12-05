@@ -21,4 +21,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "DewM"
-include(":app")
+include(":app", ":minidew")

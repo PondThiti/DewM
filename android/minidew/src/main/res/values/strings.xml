@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MiniDew</string>
+    <string name="minidew_subtitle">Powered by MinimalModLoader • NomeDesu</string>
+    <string name="minidew_launch_game">Launch Stardew Valley</string>
+    <string name="minidew_reload">Reload Mods</string>
+    <string name="minidew_diag">APK Check</string>
+    <string name="minidew_open_dewm">Open Dew-M</string>
+    <string name="minidew_grant_storage">Allow All Files Access</string>
+    <string name="minidew_storage_needed">Grant All Files Access so MiniDew can load mods from /storage/emulated/0/DewM/Mods on Android 11–16.</string>
+    <string name="minidew_cmd_hint">Type command (help, list, diag, reload, launch)…</string>
+    <string name="minidew_copy_log">Copy Log</string>
+</resources>

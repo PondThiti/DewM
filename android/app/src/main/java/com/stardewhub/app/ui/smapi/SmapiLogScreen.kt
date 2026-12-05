@@ -89,18 +89,18 @@ fun SmapiLogScreen(
                     if (!state.smapiLogText.isNullOrBlank()) {
                         IconButton(onClick = {
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            cm.setPrimaryClip(ClipData.newPlainText("SMAPI Log", state.smapiLogText))
+                            cm.setPrimaryClip(ClipData.newPlainText("MiniDew Log", state.smapiLogText))
                         }) {
                             Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.action_copy))
                         }
                         IconButton(onClick = {
                             val share = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "SMAPI-latest.txt")
+                                putExtra(Intent.EXTRA_SUBJECT, "MiniDew-latest.txt")
                                 putExtra(Intent.EXTRA_TEXT, state.smapiLogText)
                             }
                             runCatching {
-                                context.startActivity(Intent.createChooser(share, "Share SMAPI Log"))
+                                context.startActivity(Intent.createChooser(share, "Share MiniDew Log"))
                             }
                         }) {
                             Icon(Icons.Default.Share, contentDescription = stringResource(R.string.action_share))

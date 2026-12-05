@@ -164,10 +164,10 @@ class SplitApkMerger @Inject constructor() {
         var nextDexIndex = 1
         val buffer = ByteArray(64 * 1024)
 
-        ZipOutputStream(BufferedOutputStream(FileOutputStream(outputApk))).use { zos ->
-            // 1. Write overlay entries first if present so SMAPI patches override matching base entries
+        AlignedApkZipWriter(outputApk).use { writer ->
+            // 1. Write overlay entries first if present so MiniDew patches override matching base entries
             if (overlayZip != null && overlayZip.exists()) {
-                onLog("Applying SMAPI overlay archive: ${overlayZip.name}")
+                onLog("Applying MiniDew overlay archive: ${overlayZip.name}")
                 ZipFile(overlayZip).use { overlay ->
                     val entries = overlay.entries()
                     while (entries.hasMoreElements()) {
@@ -183,15 +183,15 @@ class SplitApkMerger @Inject constructor() {
                             }
                         ) ?: continue
 
-                        copyZipEntry(overlay, entry, targetName, zos, buffer)
+                        copyZipEntryAligned(overlay, entry, targetName, writer, buffer)
                         writtenEntries += targetName
                     }
                 }
             }
 
-            // 2. Write base APK + split APKs
+            // 2. Write base APK + split APKs with 16KB .so alignment
             for (apk in apkFiles) {
-                onLog("Merging entries from ${apk.name}…")
+                onLog("Merging entries from ${apk.name} (16KB page-aligned)…")
                 ZipFile(apk).use { zip ->
                     val entries = zip.entries()
                     while (entries.hasMoreElements()) {
@@ -215,7 +215,7 @@ class SplitApkMerger @Inject constructor() {
                             }
                         ) ?: continue
 
-                        copyZipEntry(zip, entry, targetName, zos, buffer)
+                        copyZipEntryAligned(zip, entry, targetName, writer, buffer)
                         writtenEntries += targetName
                     }
                 }
@@ -259,38 +259,33 @@ class SplitApkMerger @Inject constructor() {
         return name == "resources.arsc" || name.endsWith(".so", ignoreCase = true)
     }
 
-    private fun copyZipEntry(
+    private fun copyZipEntryAligned(
         sourceZip: ZipFile,
         sourceEntry: ZipEntry,
         targetName: String,
-        zos: ZipOutputStream,
+        writer: AlignedApkZipWriter,
         buffer: ByteArray
     ) {
-        val storeUncompressed = mustStoreUncompressed(targetName)
-        val outEntry = ZipEntry(targetName)
-
-        if (storeUncompressed) {
-            outEntry.method = ZipEntry.STORED
+        if (AlignedApkZipWriter.mustStoreUncompressed(targetName)) {
             val (size, crc) = if (sourceEntry.size >= 0 && sourceEntry.crc >= 0) {
                 sourceEntry.size to sourceEntry.crc
             } else {
                 computeSizeAndCrc(sourceZip, sourceEntry, buffer)
             }
-            outEntry.size = size
-            outEntry.compressedSize = size
-            outEntry.crc = crc
+            sourceZip.getInputStream(sourceEntry).use { input ->
+                writer.writeStoredStream(
+                    name = targetName,
+                    size = size,
+                    crc = crc,
+                    inputStream = input,
+                    alignmentBytes = AlignedApkZipWriter.alignmentFor(targetName)
+                )
+            }
         } else {
-            outEntry.method = ZipEntry.DEFLATED
-        }
-
-        zos.putNextEntry(outEntry)
-        sourceZip.getInputStream(sourceEntry).use { input ->
-            var read: Int
-            while (input.read(buffer).also { read = it } != -1) {
-                zos.write(buffer, 0, read)
+            sourceZip.getInputStream(sourceEntry).use { input ->
+                writer.writeDeflatedStream(targetName, input)
             }
         }
-        zos.closeEntry()
     }
 
     private fun computeSizeAndCrc(

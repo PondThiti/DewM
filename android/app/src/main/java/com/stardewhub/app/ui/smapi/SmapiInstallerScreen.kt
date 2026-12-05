@@ -4,7 +4,10 @@ import android.app.Activity
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,23 +30,23 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,9 +55,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -73,6 +80,11 @@ import com.stardewhub.app.ui.components.SectionHeader
 import com.stardewhub.app.ui.components.StardewCard
 import com.stardewhub.app.ui.components.StatusPill
 
+private val MiniDewObsidian = Color(0xFF0E1316)
+private val MiniDewMint = Color(0xFF4FFFB0)
+private val MiniDewMintSoft = Color(0xFF98FFD4)
+private val MiniDewBorder = Color(0xFF233B34)
+
 @Composable
 fun SmapiInstallerScreen(
     onOpenLogViewer: () -> Unit,
@@ -90,15 +102,14 @@ fun SmapiInstallerScreen(
         }
     }
 
-    val pickLocalSmapiLauncher = rememberLauncherForActivityResult(
+    val pickLocalMiniDewLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            viewModel.installLocalSmapiApk(uri)
+            viewModel.installLocalMiniDewApk(uri)
         }
     }
 
-    // Refresh detection when returning from Google Play, Unknown Sources settings, or PackageInstaller
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
@@ -109,7 +120,6 @@ fun SmapiInstallerScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Handle Android PackageInstaller user confirmation intent
     LaunchedEffect(Unit) {
         viewModel.confirmInstallIntent.collect { confirmIntent ->
             confirmIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -122,7 +132,102 @@ fun SmapiInstallerScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. 3-Tier Game Detection Card (Installed App / Storage Scan / SAF File — never bundles APK)
+        // 0. MiniDew Brand Hero Card (Black & Mint Stardew Chicken Logo — Powered by MinimalModLoader, Zero SMAPI)
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MiniDewObsidian),
+                border = BorderStroke(1.2.dp, MiniDewBorder),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.minidew_logo),
+                            contentDescription = "MiniDew Black & Mint Chicken Logo",
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .border(1.5.dp, MiniDewMint, RoundedCornerShape(16.dp))
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = AppConstants.MINIDEW_APP_NAME,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MiniDewMint
+                                )
+                                StatusPill(
+                                    text = if (state.gameStatus.isSmapiInstalled) "INSTALLED" else "READY",
+                                    severity = if (state.gameStatus.isSmapiInstalled) CheckSeverity.OK else CheckSeverity.WARNING
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.minidew_hero_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MiniDewMintSoft
+                            )
+                            Text(
+                                text = "${AppConstants.MINIDEW_PACKAGE} • Engine v${AppConstants.MINIDEW_ENGINE_VERSION} • ${state.activeModsCount} active mod(s)",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = Color(0xFF8AA89E)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = stringResource(R.string.minidew_hero_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFFCEE3DC)
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (state.gameStatus.isSmapiInstalled) {
+                            Button(
+                                onClick = {
+                                    viewModel.buildLaunchMiniDewIntent()?.let { runCatching { context.startActivity(it) } }
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MiniDewMint,
+                                    contentColor = MiniDewObsidian
+                                ),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(stringResource(R.string.smapi_launch_game), fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = onOpenLogViewer,
+                            border = BorderStroke(1.dp, MiniDewBorder),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(18.dp), tint = MiniDewMintSoft)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(stringResource(R.string.smapi_view_log), color = MiniDewMintSoft)
+                        }
+                    }
+                }
+            }
+        }
+
+        // 1. 3-Tier Game Detection Card (Installed App / Storage Scan / SAF)
         item {
             if (!state.gameStatus.hasGameSource) {
                 StardewCard(containerColor = MaterialTheme.colorScheme.errorContainer) {
@@ -270,7 +375,7 @@ fun SmapiInstallerScreen(
                             )
                         }
                         StatusPill(
-                            text = if (state.gameStatus.isSmapiInstalled) "SMAPI OK" else sourceLabel,
+                            text = if (state.gameStatus.isSmapiInstalled) "MiniDew OK" else sourceLabel,
                             severity = if (state.gameStatus.isSmapiInstalled) CheckSeverity.OK else CheckSeverity.WARNING
                         )
                     }
@@ -310,7 +415,7 @@ fun SmapiInstallerScreen(
                         text = if (state.gameStatus.isSmapiInstalled) {
                             stringResource(
                                 R.string.smapi_installed_status,
-                                "${state.gameStatus.smapiVersionName ?: ""} (${state.gameStatus.smapiPackageName})"
+                                "v${state.gameStatus.smapiVersionName ?: AppConstants.MINIDEW_VERSION_NAME} (${state.gameStatus.smapiPackageName})"
                             )
                         } else {
                             stringResource(R.string.smapi_not_installed_status)
@@ -407,37 +512,72 @@ fun SmapiInstallerScreen(
                             Text(stringResource(R.string.smapi_clear_custom_source))
                         }
                     }
+                }
+            }
+        }
 
+        // 2. Universal Device & 16KB APK Compatibility Report (Xiaomi POCO X8 Pro / HyperOS / Android 14-16)
+        state.compatReport?.let { report ->
+            item {
+                val container = if (report.criticalIssues.isNotEmpty()) {
+                    MaterialTheme.colorScheme.errorContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant
+                }
+                StardewCard(containerColor = container) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (state.gameStatus.isSmapiInstalled) {
-                            Button(
-                                onClick = {
-                                    viewModel.buildLaunchSmapiIntent()?.let { runCatching { context.startActivity(it) } }
-                                },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(stringResource(R.string.smapi_launch_game))
+                        SectionHeader(
+                            title = stringResource(R.string.minidew_compat_title),
+                            icon = Icons.Default.Shield
+                        )
+                        StatusPill(
+                            text = when {
+                                report.criticalIssues.isNotEmpty() -> "CRASH RISK"
+                                report.warnings.isNotEmpty() -> "ADVISORY"
+                                else -> "16KB SAFE"
+                            },
+                            severity = when {
+                                report.criticalIssues.isNotEmpty() -> CheckSeverity.ERROR
+                                report.warnings.isNotEmpty() -> CheckSeverity.WARNING
+                                else -> CheckSeverity.OK
                             }
-                        }
-                        OutlinedButton(
-                            onClick = onOpenLogViewer,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.smapi_view_log))
-                        }
+                        )
+                    }
+                    Text(
+                        text = "arm64 .so: ${report.arm64LibCount} | ELF <16KB: ${report.elfUnder16KbLibs.size} | Compressed: ${report.compressedNativeLibs.size} | ZIP unaligned: ${report.unaligned16KbZipCount} | Page: ${report.devicePageSizeBytes / 1024}KB",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    report.criticalIssues.forEach { issue ->
+                        Text(
+                            text = "• $issue",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    report.warnings.forEach { warn ->
+                        Text(
+                            text = "• $warn",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (report.criticalIssues.isEmpty() && report.warnings.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.minidew_compat_all_ok),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
             }
         }
 
-        // 2. Install Unknown Apps permission warning if missing
+        // 3. Install Unknown Apps permission warning if missing
         if (!state.canInstallUnknownApps) {
             item {
                 StardewCard(containerColor = MaterialTheme.colorScheme.tertiaryContainer) {
@@ -455,115 +595,7 @@ fun SmapiInstallerScreen(
             }
         }
 
-        // 3. GitHub Release Source & Check
-        item {
-            StardewCard {
-                SectionHeader(
-                    title = stringResource(R.string.smapi_latest_release),
-                    icon = Icons.Default.Download
-                )
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilterChip(
-                        selected = state.repoUrl.equals(AppConstants.DEFAULT_SMAPI_LOADER_REPO, ignoreCase = true),
-                        onClick = { viewModel.selectPresetRepo(AppConstants.DEFAULT_SMAPI_LOADER_REPO) },
-                        label = { Text("SMAPI Launcher APK") }
-                    )
-                    FilterChip(
-                        selected = state.repoUrl.equals(AppConstants.DEFAULT_SMAPI_CORE_REPO, ignoreCase = true),
-                        onClick = { viewModel.selectPresetRepo(AppConstants.DEFAULT_SMAPI_CORE_REPO) },
-                        label = { Text("SMAPI 1.6 Core ZIP") }
-                    )
-                }
-                OutlinedTextField(
-                    value = state.repoUrl,
-                    onValueChange = viewModel::updateRepoUrl,
-                    label = { Text(stringResource(R.string.smapi_repo_label)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = { viewModel.saveAndFetchLatestRelease() },
-                        enabled = !state.isLoadingRelease,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        if (state.isLoadingRelease) {
-                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                        } else {
-                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                        }
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.smapi_check_release))
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            pickLocalSmapiLauncher.launch(
-                                arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*")
-                            )
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.smapi_install_local_apk),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                state.releaseError?.let { error ->
-                    Text(
-                        text = error,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-
-                state.latestRelease?.let { rel ->
-                    Text(
-                        text = "${rel.releaseName} (${rel.tagName})",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    rel.primaryAssetName?.let { asset ->
-                        Text(
-                            text = "Asset: $asset (${rel.primaryAssetSizeBytes / 1024} KB)",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    if (rel.body.isNotBlank()) {
-                        Text(
-                            text = rel.body.take(360),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                if (state.versionMismatchWarning) {
-                    Text(
-                        text = stringResource(
-                            R.string.smapi_version_mismatch,
-                            state.gameStatus.gameVersionName ?: "?",
-                            state.latestRelease?.tagName ?: "?"
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
-        }
-
-        // 4. Patch / Repair / Uninstall Actions & Progress
+        // 4. MiniDew APK Builder & Installer Actions (100% Offline, Powered by MinimalModLoader)
         item {
             val isRunning = state.patchProgress.stage !in setOf(
                 PatchStage.IDLE,
@@ -576,14 +608,24 @@ fun SmapiInstallerScreen(
                     icon = Icons.Default.Build
                 )
 
+                Text(
+                    text = stringResource(R.string.minidew_builder_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
                 Button(
-                    onClick = { viewModel.startPatchAndInstall(isRepair = false) },
-                    enabled = state.gameStatus.hasGameSource && !isRunning,
+                    onClick = { viewModel.startBuildAndInstallMiniDew(isRepair = false) },
+                    enabled = !isRunning,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MiniDewObsidian,
+                        contentColor = MiniDewMint
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Default.Build, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.smapi_install_patch))
+                    Text(stringResource(R.string.smapi_install_patch), fontWeight = FontWeight.Bold)
                 }
 
                 Row(
@@ -591,27 +633,41 @@ fun SmapiInstallerScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedButton(
-                        onClick = { viewModel.startPatchAndInstall(isRepair = true) },
-                        enabled = state.gameStatus.hasGameSource && !isRunning,
+                        onClick = { viewModel.startBuildAndInstallMiniDew(isRepair = true) },
+                        enabled = !isRunning,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(stringResource(R.string.smapi_repair))
+                        Text(stringResource(R.string.smapi_repair), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    if (state.gameStatus.isSmapiInstalled) {
-                        OutlinedButton(
-                            onClick = {
-                                viewModel.buildUninstallSmapiIntent()?.let { runCatching { context.startActivity(it) } }
-                            },
-                            enabled = !isRunning,
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.error
-                            ),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringResource(R.string.smapi_uninstall))
-                        }
+                    OutlinedButton(
+                        onClick = {
+                            pickLocalMiniDewLauncher.launch(
+                                arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*")
+                            )
+                        },
+                        enabled = !isRunning,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(stringResource(R.string.smapi_install_local_apk), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+
+                if (state.gameStatus.isSmapiInstalled) {
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.buildUninstallMiniDewIntent()?.let { runCatching { context.startActivity(it) } }
+                        },
+                        enabled = !isRunning,
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(stringResource(R.string.smapi_uninstall))
                     }
                 }
 
@@ -622,7 +678,7 @@ fun SmapiInstallerScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
-                        text = "${state.patchProgress.stage.name}: ${state.patchProgress.currentDetail}",
+                        text = "${state.patchProgress.progressPercent}% — ${state.patchProgress.currentDetail}",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     state.patchProgress.errorMessage?.let { err ->
@@ -641,7 +697,7 @@ fun SmapiInstallerScreen(
             }
         }
 
-        // 5. Step-by-step live installer logs
+        // 5. Step-by-step live builder logs
         item {
             StardewCard {
                 SectionHeader(
@@ -654,7 +710,7 @@ fun SmapiInstallerScreen(
                         .fillMaxWidth()
                         .heightIn(min = 120.dp, max = 260.dp)
                         .background(
-                            MaterialTheme.colorScheme.surfaceVariant,
+                            MiniDewObsidian,
                             RoundedCornerShape(8.dp)
                         )
                         .verticalScroll(logScroll)
@@ -664,7 +720,7 @@ fun SmapiInstallerScreen(
                         Text(
                             text = stringResource(R.string.smapi_no_logs),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = Color(0xFF8AA89E)
                         )
                     } else {
                         state.patchProgress.logs.forEach { line ->
@@ -672,10 +728,11 @@ fun SmapiInstallerScreen(
                                 text = line,
                                 fontFamily = FontFamily.Monospace,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = if (line.contains("ERROR", ignoreCase = true)) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                color = when {
+                                    line.contains("ERROR", ignoreCase = true) -> Color(0xFFFF6B6B)
+                                    line.contains("WARNING", ignoreCase = true) -> Color(0xFFFFD166)
+                                    line.contains("DONE", ignoreCase = true) -> MiniDewMint
+                                    else -> Color(0xFFDDEEE6)
                                 }
                             )
                         }

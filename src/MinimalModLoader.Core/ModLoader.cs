@@ -25,7 +25,7 @@ public sealed record ModLoadReport(
 /// </summary>
 public sealed class ModLoader : IDisposable
 {
-    public static readonly SemVer CurrentVersion = new(2, 0, 0);
+    public static readonly SemVer CurrentVersion = new(2, 1, 0);
 
     private readonly IMonitor _loaderMonitor;
     private readonly Func<string, IMonitor> _modMonitorFactory;
@@ -60,7 +60,7 @@ public sealed class ModLoader : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
-        _loaderMonitor.Log($"DewM / MinimalModLoader v{CurrentVersion} (by NomeDesu) scanning '{modsDirectory}'...");
+        _loaderMonitor.Log($"MiniDew / MinimalModLoader v{CurrentVersion} (by NomeDesu) scanning '{modsDirectory}'...");
 
         var scanner = new ModScanner();
         var scanResult = scanner.Scan(modsDirectory);

@@ -5,7 +5,7 @@
     <!-- Bottom Navigation -->
     <string name="nav_store">Mod Browser</string>
     <string name="nav_manager">Mod Manager</string>
-    <string name="nav_smapi">Mod Loader</string>
+    <string name="nav_smapi">MiniDew</string>
     <string name="nav_setup">Game Setup</string>
     <string name="nav_settings">Settings</string>
 
@@ -30,7 +30,7 @@
     <string name="onboarding_next">Next</string>
     <string name="onboarding_finish">Start Modding</string>
     <string name="onboarding_page1_title">Welcome to DewM</string>
-    <string name="onboarding_page1_desc">Made by NomeDesu — your all-in-one Android mod companion for Stardew Valley with built-in web mod browser, Android 11+ direct Mods folder, and SMAPI Mod Loader support.</string>
+    <string name="onboarding_page1_desc">Made by NomeDesu — your all-in-one Android mod companion for Stardew Valley with built-in web mod browser, Android 11+ direct Mods folder, and our own MiniDew Mod Loader APK (no SMAPI needed).</string>
     <string name="onboarding_page2_title">Legitimate Game Required</string>
     <string name="onboarding_page2_desc">DewM never bundles or distributes Stardew Valley APKs. It detects your official game copy (com.chucklefish.stardewvalley) on your device cleanly.</string>
     <string name="onboarding_page3_title">Android 11+ Friendly Mods Folder</string>
@@ -53,8 +53,13 @@
     <string name="store_extracting">Verifying &amp; extracting into DewM/Mods…</string>
     <string name="store_installed_success">Installed into Mods folder!</string>
 
-    <!-- SMAPI / Mod Loader -->
-    <string name="smapi_title">DewM Mod Loader (SMAPI)</string>
+    <!-- MiniDew Mod Loader (Powered by MinimalModLoader — No SMAPI) -->
+    <string name="smapi_title">MiniDew Mod Loader</string>
+    <string name="minidew_hero_subtitle">Powered by MinimalModLoader • Made by NomeDesu</string>
+    <string name="minidew_hero_desc">Built directly from Dew-M without SMAPI. Creates &amp; installs the standalone MiniDew APK (Black &amp; Mint Chicken) with PC StardewModdingAPI-style terminal console, 16KB page alignment, and direct Android 11–16 DewM/Mods support.</string>
+    <string name="minidew_compat_title">Universal Device &amp; 16KB APK Health</string>
+    <string name="minidew_compat_all_ok">Passed all 16KB ELF, 16KB ZIP, and HyperOS/Android 14–16 compatibility checks.</string>
+    <string name="minidew_builder_desc">Packages your embedded MinimalModLoader v2.1.0 runtime, Black &amp; Mint Chicken MiniDew app, and active DewM/Mods profile into a 16KB-aligned signed APK (saved to DewM/Builds/MiniDew-v1.0.0.apk).</string>
     <string name="smapi_game_not_installed_title">Stardew Valley Not Found</string>
     <string name="smapi_game_not_installed_desc">DewM never bundles or distributes game APKs. Install official Stardew Valley (com.chucklefish.stardewvalley) from Google Play, scan storage/SD card, or pick your game APK/APKS/XAPK via SAF.</string>
     <string name="smapi_buy_play_store">Get on Google Play</string>
@@ -72,27 +77,27 @@
     <string name="smapi_game_detected">Stardew Valley Detected</string>
     <string name="smapi_game_version">Game Version: %1$s (Code %2$d)</string>
     <string name="smapi_split_apks_info">APK Layout: %1$d file(s) (%2$s)</string>
-    <string name="smapi_installed_status">SMAPI Status: Installed (%1$s)</string>
-    <string name="smapi_not_installed_status">SMAPI Status: Not Installed</string>
-    <string name="smapi_latest_release">SMAPI Loader Source (GitHub / Local)</string>
-    <string name="smapi_check_release">Check Latest</string>
+    <string name="smapi_installed_status">MiniDew Status: Installed (%1$s)</string>
+    <string name="smapi_not_installed_status">MiniDew Status: Not Built / Not Installed</string>
+    <string name="smapi_latest_release">MiniDew Loader Engine (MinimalModLoader)</string>
+    <string name="smapi_check_release">Check Status</string>
     <string name="smapi_install_local_apk">Local APK</string>
-    <string name="smapi_install_patch">Download &amp; Install SMAPI</string>
-    <string name="smapi_repair">Repair / Re-Install</string>
-    <string name="smapi_uninstall">Uninstall SMAPI</string>
-    <string name="smapi_view_log">View SMAPI Log</string>
-    <string name="smapi_launch_game">Launch SMAPI</string>
-    <string name="smapi_repo_label">GitHub Repository URL</string>
-    <string name="smapi_version_mismatch">Version Mismatch Warning: Installed game %1$s may not match release %2$s. Back up saves before patching.</string>
-    <string name="smapi_progress_title">Install &amp; Patch Pipeline</string>
-    <string name="smapi_logs_title">Installer Logs</string>
-    <string name="smapi_no_logs">No logs yet. Tap \"Download &amp; Install SMAPI\" or \"Local APK\" to start.</string>
-    <string name="smapi_install_perm_required">Allow \"Install unknown apps\" permission for DewM to install the SMAPI Loader APK.</string>
+    <string name="smapi_install_patch">Build &amp; Install MiniDew APK</string>
+    <string name="smapi_repair">Rebuild / Repair</string>
+    <string name="smapi_uninstall">Uninstall MiniDew</string>
+    <string name="smapi_view_log">MiniDew Log</string>
+    <string name="smapi_launch_game">Launch MiniDew</string>
+    <string name="smapi_repo_label">Repository URL</string>
+    <string name="smapi_version_mismatch">Version notice: Game %1$s with build %2$s.</string>
+    <string name="smapi_progress_title">Build &amp; Install MiniDew APK</string>
+    <string name="smapi_logs_title">MiniDew Builder Logs</string>
+    <string name="smapi_no_logs">No logs yet. Tap \"Build &amp; Install MiniDew APK\" to generate and install MiniDew right on your device.</string>
+    <string name="smapi_install_perm_required">Allow \"Install unknown apps\" permission for DewM to install the generated MiniDew APK.</string>
 
-    <!-- SMAPI Log Viewer -->
-    <string name="smapi_log_viewer_title">SMAPI Log Viewer</string>
+    <!-- MiniDew Log Viewer -->
+    <string name="smapi_log_viewer_title">MiniDew Console Log</string>
     <string name="smapi_log_search_hint">Filter log lines…</string>
-    <string name="smapi_log_empty">No SMAPI-latest.txt found in DewM/Logs or SAF folder. Run SMAPI once or open a log file manually.</string>
+    <string name="smapi_log_empty">No MiniDew-latest.txt found in DewM/Logs yet. Open MiniDew once or pick a log file manually.</string>
     <string name="smapi_log_pick_file">Open Log File</string>
 
     <!-- Mod Manager -->
@@ -106,7 +111,7 @@
     <string name="manager_folder_dialog_title">Choose Mods Storage Location</string>
     <string name="manager_folder_dialog_desc">Use /storage/emulated/0/DewM/Mods for hassle-free Android 11+ modding, or link/sync with a custom SAF folder.</string>
     <string name="manager_sync_to_smapi_saf">Sync Enabled Mods to SAF Folder…</string>
-    <string name="manager_export_smapi_pack">Export SMAPI Pack</string>
+    <string name="manager_export_smapi_pack">Export MiniDew Pack</string>
     <string name="manager_saf_required_title">Grant Mods Folder Access</string>
     <string name="manager_saf_required_desc">Select a Mods folder via Storage Access Framework if you prefer SAF mode.</string>
     <string name="manager_select_mods_folder">Select Custom Folder (SAF)</string>
@@ -141,7 +146,7 @@
     <string name="setup_perm_saf">Mods Folder (SAF Optional)</string>
     <string name="setup_perm_saf_desc">Optional persisted Storage Access Framework folder for syncing or custom directories.</string>
     <string name="setup_perm_install">Install Unknown Apps</string>
-    <string name="setup_perm_install_desc">Required by PackageInstaller to install the SMAPI Loader APK.</string>
+    <string name="setup_perm_install_desc">Required by PackageInstaller to install the generated MiniDew APK.</string>
     <string name="setup_perm_notifications">Download Notifications</string>
     <string name="setup_perm_notifications_desc">Shows WorkManager mod download and auto-extraction progress.</string>
     <string name="setup_perm_shizuku">Shizuku (Optional)</string>
@@ -158,14 +163,14 @@
     <string name="setup_compat_game">Stardew Valley APK</string>
     <string name="setup_faq_section">Troubleshooting FAQ</string>
 
-    <string name="faq_q1">The game crashes right after launching SMAPI</string>
-    <string name="faq_a1">1) Check SMAPI Log for red ERROR lines.\n2) Ensure SMAPI matches your Stardew Valley version (SMAPI 4.x for Stardew 1.6.x) and use an unmodified official Stardew Valley install.\n3) Disable recently added mods in Mod Manager and test again.</string>
+    <string name="faq_q1">Stardew Valley crashes on Xiaomi POCO X8 Pro / Android 15–16</string>
+    <string name="faq_a1">1) Open MiniDew tab and check the 16KB APK Health card.\n2) Avoid APKVision/mod-menu repacks containing libAPKVISION.so (4KB ELF + DobbyHook) or compressed libstub.so — they crash on HyperOS &amp; 16KB-page devices.\n3) Use the clean official Stardew Valley from Google Play and set HyperOS Battery Saver to \"No restrictions\".</string>
     <string name="faq_q2">Black screen on startup or infinite loading</string>
     <string name="faq_a2">Large mods like Stardew Valley Expanded can take 30–90 seconds on mobile on first load. Also make sure your device has at least 4 GB RAM and disable heavy texture recolor packs if memory runs low.</string>
-    <string name="faq_q3">SMAPI APK fails to install (Parse error / Conflict)</string>
-    <string name="faq_a3">Enable \"Install unknown apps\" for DewM, ensure at least 1.5 GB free storage, and uninstall any previously installed SMAPI build signed with a different key before re-installing.</string>
-    <string name="faq_q4">Android 11–15 blocks access to Android/data folder</string>
-    <string name="faq_a4">DewM uses /storage/emulated/0/DewM/Mods by default so you never hit Android/data blocks. To load those mods in SMAPI Launcher, tap \"Export SMAPI Pack\" or \"Sync to SAF\" and import the pack in SMAPI Launcher.</string>
+    <string name="faq_q3">MiniDew APK fails to install (Parse error / Conflict)</string>
+    <string name="faq_a3">Enable \"Install unknown apps\" for DewM, ensure at least 500 MB free storage, and uninstall any previously installed MiniDew build signed with a different key before re-installing.</string>
+    <string name="faq_q4">Android 11–16 blocks access to Android/data folder</string>
+    <string name="faq_a4">DewM and MiniDew both read directly from /storage/emulated/0/DewM/Mods outside /Android/data so you never hit Android/data blocks on modern Android devices.</string>
     <string name="faq_q5">Mod Manager says \"Missing Dependency\"</string>
     <string name="faq_a5">Many mods require frameworks such as Content Patcher, SpaceCore, or Farm Type Manager. Search and download them directly in the Mod Browser tab and ensure they are enabled.</string>
 
@@ -183,8 +188,8 @@
     <string name="settings_mods_browser_section">Mods Folder &amp; Web Browser</string>
     <string name="settings_mods_folder_desc">No API key required. Log in directly inside Mod Browser and auto-install .zip mods into your Android 11+ shared Mods directory:</string>
     <string name="settings_clear_browser_cookies">Clear Browser Cookies / Log Out</string>
-    <string name="settings_smapi_section">SMAPI GitHub Source</string>
-    <string name="settings_smapi_repo_hint">https://github.com/NRTnarathip/SMAPILoader</string>
+    <string name="settings_smapi_section">MiniDew Mod Loader Engine</string>
+    <string name="settings_smapi_repo_hint">https://github.com/PondThiti/DewM</string>
     <string name="settings_storage_section">Storage &amp; Cache</string>
     <string name="settings_clear_cache">Clear Download &amp; Patch Cache</string>
     <string name="settings_replay_onboarding">Replay Onboarding Wizard</string>

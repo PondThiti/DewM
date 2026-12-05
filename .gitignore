@@ -41,12 +41,14 @@ game-locator.json
 *.apks
 *.xapk
 *.aab
+!android/app/src/main/assets/minidew/minidew-base.apk
 
 # Android / Gradle build caches and signing secrets
 .gradle/
 .kotlin/
 android/build/
 android/app/build/
+android/minidew/build/
 local.properties
 keystore/
 keystore.properties

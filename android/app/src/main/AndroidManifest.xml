@@ -28,11 +28,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
-    <!-- Android 11+ Package Visibility for detecting Stardew Valley, SMAPI Loader, and Shizuku -->
+    <!-- Android 11+ Package Visibility for detecting Stardew Valley, MiniDew Loader, and Shizuku -->
     <queries>
         <package android:name="com.chucklefish.stardewvalley" />
-        <package android:name="abc.smapi.gameloader" />
-        <package android:name="com.zane.smapiinstaller" />
+        <package android:name="com.chucklefish.stardewvalleysamsung" />
+        <package android:name="com.nomedesu.minidew" />
         <package android:name="moe.shizuku.privileged.api" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -56,10 +56,12 @@
     <application
         android:name=".StardewHubApp"
         android:allowBackup="true"
+        android:allowNativeHeapPointerTagging="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:largeHeap="true"
         android:localeConfig="@xml/locales_config"
         android:requestLegacyExternalStorage="true"
         android:roundIcon="@mipmap/ic_launcher_round"

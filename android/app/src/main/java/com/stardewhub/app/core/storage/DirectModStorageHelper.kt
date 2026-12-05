@@ -64,6 +64,8 @@ class DirectModStorageHelper @Inject constructor(
 
     fun resolveDownloadsDir(): File = File(externalStorageRoot(), AppConstants.DEFAULT_DOWNLOADS_RELATIVE_PATH)
 
+    fun resolveBuildsDir(): File = File(externalStorageRoot(), AppConstants.DEFAULT_BUILDS_RELATIVE_PATH)
+
     suspend fun ensureDewMDirectories(
         modsRelativePath: String = AppConstants.DEFAULT_MODS_RELATIVE_PATH
     ): File? = withContext(Dispatchers.IO) {
@@ -75,6 +77,7 @@ class DirectModStorageHelper @Inject constructor(
             resolveBackupsDir().mkdirs()
             resolveLogsDir().mkdirs()
             resolveDownloadsDir().mkdirs()
+            resolveBuildsDir().mkdirs()
         }
         modsDir.takeIf { it.exists() && it.isDirectory }
     }
@@ -361,11 +364,10 @@ class DirectModStorageHelper @Inject constructor(
         if (!hasDirectAccess()) return@withContext null
         val root = externalStorageRoot()
         val candidates = listOf(
+            File(root, "${AppConstants.DEFAULT_LOGS_RELATIVE_PATH}/${AppConstants.MINIDEW_LOG_FILENAME}"),
             File(root, "${AppConstants.DEFAULT_LOGS_RELATIVE_PATH}/SMAPI-latest.txt"),
             File(root, "${AppConstants.DEFAULT_LOGS_RELATIVE_PATH}/SMAPI-crash.txt"),
-            File(root, "DewM/ErrorLogs/SMAPI-latest.txt"),
-            File(root, "StardewValley/ErrorLogs/SMAPI-latest.txt"),
-            File(root, "StardewValley/ErrorLogs/SMAPI-crash.txt")
+            File(root, "DewM/ErrorLogs/${AppConstants.MINIDEW_LOG_FILENAME}")
         )
         val found = candidates.firstOrNull { it.exists() && it.isFile && it.canRead() }
             ?: return@withContext null

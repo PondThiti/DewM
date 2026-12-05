@@ -182,26 +182,33 @@ fun SettingsScreen(
                 }
             }
 
-            // 3. SMAPI / Mod Loader GitHub Source
+            // 3. MiniDew Mod Loader Engine (No SMAPI required)
             item {
                 StardewCard {
                     SectionHeader(
                         title = stringResource(R.string.settings_smapi_section),
                         icon = Icons.Default.Code
                     )
-                    OutlinedTextField(
-                        value = state.smapiRepoDraft,
-                        onValueChange = viewModel::onSmapiRepoChanged,
-                        placeholder = { Text(stringResource(R.string.settings_smapi_repo_hint)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                    AboutInfoRow(
+                        label = "Loader APK",
+                        value = "${AppConstants.MINIDEW_APP_NAME} v${AppConstants.MINIDEW_VERSION_NAME}",
+                        highlight = true
                     )
-                    Button(
-                        onClick = { viewModel.saveSmapiRepoUrl() },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(R.string.action_save))
-                    }
+                    AboutInfoRow(
+                        label = "Engine",
+                        value = "MinimalModLoader v${AppConstants.MINIDEW_ENGINE_VERSION}",
+                        monospace = true
+                    )
+                    AboutInfoRow(
+                        label = "Package",
+                        value = AppConstants.MINIDEW_PACKAGE,
+                        monospace = true
+                    )
+                    AboutInfoRow(
+                        label = "Builds Folder",
+                        value = "/${AppConstants.DEFAULT_BUILDS_RELATIVE_PATH}",
+                        monospace = true
+                    )
                 }
             }
 

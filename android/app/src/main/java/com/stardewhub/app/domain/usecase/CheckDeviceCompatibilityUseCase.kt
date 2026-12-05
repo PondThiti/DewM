@@ -35,7 +35,7 @@ class CheckDeviceCompatibilityUseCase @Inject constructor(
             title = "CPU ABI",
             value = abis.joinToString(", "),
             detail = when {
-                hasArm64 -> "64-bit ARM supported (recommended for SMAPI 1.6)"
+                hasArm64 -> "64-bit ARM supported (recommended for MiniDew & Stardew 1.6)"
                 hasArm32 -> "32-bit ARM only — heavy modpacks may run out of memory"
                 else -> "Non-ARM ABI — native Stardew Valley libraries may fail"
             },
@@ -101,9 +101,9 @@ class CheckDeviceCompatibilityUseCase @Inject constructor(
                 val baseDetail = buildString {
                     append(game.sourceLocationDisplay ?: sourceLabel)
                     if (game.isSmapiInstalled) {
-                        append(" • SMAPI ${game.smapiVersionName ?: ""} installed")
+                        append(" • MiniDew ${game.smapiVersionName ?: ""} installed")
                     } else {
-                        append(" • Ready to patch SMAPI")
+                        append(" • Ready to build & install MiniDew APK")
                     }
                 }
                 baseDetail

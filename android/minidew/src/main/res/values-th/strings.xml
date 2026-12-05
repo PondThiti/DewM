@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MiniDew</string>
+    <string name="minidew_subtitle">ขับเคลื่อนโดย MinimalModLoader • NomeDesu</string>
+    <string name="minidew_launch_game">เปิดเกม Stardew Valley</string>
+    <string name="minidew_reload">โหลดม็อดใหม่</string>
+    <string name="minidew_diag">เช็กความเข้ากันได้</string>
+    <string name="minidew_open_dewm">เปิด Dew-M</string>
+    <string name="minidew_grant_storage">อนุญาตเข้าถึงไฟล์ทั้งหมด</string>
+    <string name="minidew_storage_needed">เปิดสิทธิ์เข้าถึงไฟล์ทั้งหมดเพื่อให้ MiniDew อ่านม็อดจาก /storage/emulated/0/DewM/Mods บน Android 11–16</string>
+    <string name="minidew_cmd_hint">พิมพ์คำสั่ง (help, list, diag, reload, launch)…</string>
+    <string name="minidew_copy_log">คัดลอก Log</string>
+</resources>

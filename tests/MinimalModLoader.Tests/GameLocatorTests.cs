@@ -379,6 +379,77 @@ public sealed class GameLocatorTests : IDisposable
         BinaryPrimitives.WriteInt32LittleEndian(dst.Slice(16, 4), data);
     }
 
+    [Fact]
+    public void ApkCompatibilityAnalyzer_Flags4KbElf_CompressedSo_AndThirdPartyInjectors()
+    {
+        var brokenApk = Path.Combine(_tempRoot, "broken_repack.apk");
+        using (var zip = ZipFile.Open(brokenApk, ZipArchiveMode.Create))
+        {
+            // Minimal binary manifest
+            var manifestEntry = zip.CreateEntry("AndroidManifest.xml", CompressionLevel.Optimal);
+            using (var s = manifestEntry.Open())
+            {
+                var axml = BuildMinimalBinaryManifest("com.chucklefish.stardewvalley", "1.6.15.3", 245, useUtf8: false);
+                s.Write(axml);
+            }
+
+            // 4KB PT_LOAD ELF64 masquerading as libAPKVISION.so
+            var elf4k = BuildMinimalElf64(ptLoadAlign: 0x1000);
+            var avEntry = zip.CreateEntry("lib/arm64-v8a/libAPKVISION.so", CompressionLevel.NoCompression);
+            using (var s = avEntry.Open()) s.Write(elf4k);
+
+            // Compressed libstub.so
+            var elf16k = BuildMinimalElf64(ptLoadAlign: 0x4000);
+            var stubEntry = zip.CreateEntry("lib/arm64-v8a/libstub.so", CompressionLevel.Optimal);
+            using (var s = stubEntry.Open()) s.Write(elf16k);
+        }
+
+        var report = AndroidApkCompatibilityAnalyzer.Analyze(brokenApk);
+        Assert.False(report.IsUniversal16KbReady);
+        Assert.Equal("com.chucklefish.stardewvalley", report.PackageName);
+        Assert.Equal(2, report.Arm64LibraryCount);
+        Assert.Equal(1, report.Arm64ElfUnder16KbCount);
+        Assert.Equal(1, report.CompressedNativeLibCount);
+        Assert.True(report.DetectedThirdPartyInjectors.Count >= 2);
+        Assert.Contains(report.Issues, i => i.Code == "ELF_UNDER_16KB");
+        Assert.Contains(report.Issues, i => i.Code == "COMPRESSED_NATIVE_LIBS");
+        Assert.Contains(report.Issues, i => i.Code == "THIRD_PARTY_INJECTOR");
+    }
+
+    [Fact]
+    public void MiniDewSessionLogger_WritesStructuredLogAndSessionJson()
+    {
+        var logsDir = Path.Combine(_tempRoot, "Logs");
+        using var logger = new MinimalModLoader.Core.MiniDewSessionLogger(logsDir);
+        logger.WriteBanner("/storage/emulated/0/DewM/Mods", "1.6.15.3");
+        var emptyReport = new MinimalModLoader.Core.ModLoadReport([], [], [], []);
+        logger.WriteReportSummary(emptyReport);
+        var jsonPath = logger.ExportSessionManifestJson(logsDir, emptyReport, "/storage/emulated/0/DewM/Mods");
+
+        Assert.True(File.Exists(logger.LogFilePath));
+        Assert.True(File.Exists(jsonPath));
+        var content = logger.GetAllText();
+        Assert.Contains("MiniDew v2.1.0", content);
+        Assert.Contains("MinimalModLoader by NomeDesu", content);
+    }
+
+    private static byte[] BuildMinimalElf64(ulong ptLoadAlign)
+    {
+        var buf = new byte[128];
+        buf[0] = 0x7F;
+        buf[1] = (byte)'E';
+        buf[2] = (byte)'L';
+        buf[3] = (byte)'F';
+        buf[4] = 2; // ELFCLASS64
+        buf[5] = 1; // Little-endian
+        BinaryPrimitives.WriteUInt64LittleEndian(buf.AsSpan(32, 8), 64); // e_phoff
+        BinaryPrimitives.WriteUInt16LittleEndian(buf.AsSpan(54, 2), 56); // e_phentsize
+        BinaryPrimitives.WriteUInt16LittleEndian(buf.AsSpan(56, 2), 1);  // e_phnum
+        BinaryPrimitives.WriteUInt32LittleEndian(buf.AsSpan(64, 4), 1);  // PT_LOAD
+        BinaryPrimitives.WriteUInt64LittleEndian(buf.AsSpan(64 + 48, 8), ptLoadAlign); // p_align
+        return buf;
+    }
+
     private sealed class FakeAndroidPackageProvider(GameLocation location) : IGameLocationProvider
     {
         public string ProviderName => "FakeAndroidProvider";

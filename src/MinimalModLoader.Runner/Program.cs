@@ -8,6 +8,7 @@ var configPath = Path.Combine(AppContext.BaseDirectory, "game-locator.json");
 string? explicitGamePath = null;
 string? saveGamePath = null;
 string? installZipPath = null;
+string? checkApkPath = null;
 string? enableFolderName = null;
 string? disableFolderName = null;
 var extraSearchRoots = new List<string>();
@@ -30,6 +31,9 @@ for (var i = 0; i < args.Length; i++)
             break;
         case "--install-mod" when i + 1 < args.Length:
             installZipPath = args[++i];
+            break;
+        case "--check-apk" when i + 1 < args.Length:
+            checkApkPath = args[++i];
             break;
         case "--enable-mod" when i + 1 < args.Length:
             enableFolderName = args[++i];
@@ -62,10 +66,22 @@ for (var i = 0; i < args.Length; i++)
 var modsDirectory = ModFolderManager.ResolveDefaultModsDirectory(explicitModsDir);
 
 Console.WriteLine("============================================================");
-Console.WriteLine("  DewM / MinimalModLoader v2.0.0 — Made by NomeDesu");
+Console.WriteLine($"  MiniDew / MinimalModLoader v{ModLoader.CurrentVersion} — Made by NomeDesu");
 Console.WriteLine("============================================================");
 Console.WriteLine($"  Mods Directory : {modsDirectory}");
 Console.WriteLine();
+
+if (!string.IsNullOrWhiteSpace(checkApkPath))
+{
+    var compat = AndroidApkCompatibilityAnalyzer.Analyze(checkApkPath);
+    Console.WriteLine($"[MiniDew APK Check] File    : {compat.ApkPath}");
+    Console.WriteLine($"                    Package : {compat.PackageName ?? "unknown"} v{compat.VersionName ?? "?"}");
+    Console.WriteLine($"                    arm64   : {compat.Arm64LibraryCount} .so | ELF <16KB: {compat.Arm64ElfUnder16KbCount} | ZIP unaligned 16KB: {compat.Unaligned16KbZipLibCount} | Compressed .so: {compat.CompressedNativeLibCount}");
+    Console.WriteLine($"                    Status  : {(compat.IsUniversal16KbReady ? "READY (Universal 16KB Safe)" : "ISSUES FOUND")}");
+    foreach (var issue in compat.Issues)
+        Console.WriteLine($"  [{issue.Severity}] {issue.Title} — {issue.Detail}");
+    return;
+}
 
 if (!string.IsNullOrWhiteSpace(installZipPath))
 {
@@ -215,9 +231,10 @@ Console.WriteLine($"[Post-Unload] Sell 10x Parsnip  : {postUnloadParsnip}g (Harm
 
 static void PrintUsage()
 {
-    Console.WriteLine("DewM / MinimalModLoader.Runner options (by NomeDesu):");
+    Console.WriteLine("MiniDew / MinimalModLoader.Runner options (by NomeDesu):");
     Console.WriteLine("  --mods-dir <dir>         Directory containing mod folders (Android 11+ default: /storage/emulated/0/DewM/Mods)");
     Console.WriteLine("  --install-mod <file.zip> Verify and extract a mod .zip archive into Mods directory");
+    Console.WriteLine("  --check-apk <file.apk>   Inspect an Android APK for 16KB page & POCO/HyperOS compatibility");
     Console.WriteLine("  --list-mods              List all installed mods (enabled and disabled)");
     Console.WriteLine("  --enable-mod <folder>    Enable a dot-prefixed mod folder");
     Console.WriteLine("  --disable-mod <folder>   Disable a mod folder by adding leading '.'");

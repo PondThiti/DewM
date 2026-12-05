@@ -75,7 +75,7 @@ class ApkInstallerHelper @Inject constructor(
 
         val sessionId = packageInstaller.createSession(params)
         packageInstaller.openSession(sessionId).use { session ->
-            session.openWrite("dewm_smapi.apk", 0, signedApk.length()).use { out ->
+            session.openWrite("minidew_signed.apk", 0, signedApk.length()).use { out ->
                 FileInputStream(signedApk).use { input ->
                     input.copyTo(out, bufferSize = 64 * 1024)
                 }

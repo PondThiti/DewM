@@ -83,7 +83,7 @@ class ApkSignerHelper @Inject constructor(
         val now = System.currentTimeMillis()
         val notBefore = Date(now - 24L * 60L * 60L * 1000L)
         val notAfter = Date(now + 30L * 365L * 24L * 60L * 60L * 1000L)
-        val subject = X500Name("CN=DewM Local Patcher, O=NomeDesu, C=TH")
+        val subject = X500Name("CN=MiniDew Builder, O=NomeDesu, C=TH")
         val serial = BigInteger(64, SecureRandom()).abs()
 
         val pubKeyInfo = SubjectPublicKeyInfo.getInstance(keyPair.public.encoded)
