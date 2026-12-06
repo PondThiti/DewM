@@ -178,9 +178,21 @@ class ModManagerViewModel @Inject constructor(
     fun refreshMods() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
-            val loaded = repository.loadInstalledMods()
-            val thaiStatus = repository.inspectThaiModPackStatus(loaded)
-            _uiState.update { it.copy(isLoading = false, mods = loaded, thaiPackStatus = thaiStatus) }
+            val result = repository.loadInstalledModsWithCleanup()
+            val thaiStatus = repository.inspectThaiModPackStatus(result.mods)
+            val cleanupNote = if (result.cleanedInvalidFolders.isNotEmpty()) {
+                "Auto-removed invalid non-mod folder(s) from Mods: ${result.cleanedInvalidFolders.joinToString(", ")}"
+            } else {
+                null
+            }
+            _uiState.update { current ->
+                current.copy(
+                    isLoading = false,
+                    mods = result.mods,
+                    thaiPackStatus = thaiStatus,
+                    statusMessage = cleanupNote ?: current.statusMessage
+                )
+            }
         }
     }
 

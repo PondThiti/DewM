@@ -429,7 +429,7 @@ public sealed class GameLocatorTests : IDisposable
         Assert.True(File.Exists(logger.LogFilePath));
         Assert.True(File.Exists(jsonPath));
         var content = logger.GetAllText();
-        Assert.Contains("MiniDew v2.4.0", content);
+        Assert.Contains("MiniDew v2.5.0", content);
         Assert.Contains("MinimalModLoader by NomeDesu", content);
     }
 

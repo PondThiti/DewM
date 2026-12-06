@@ -70,15 +70,20 @@ internal static class ModInstaller
         ExtractModZipFile(zipFilePath, zip, ModTool.ModsDir);
 
         var result = new ModInstallResult { ZipFileName = Path.GetFileName(zipFilePath) };
-        foreach (var entry in zip.Entries.Where(entry => entry.Name == ModTool.ManifiestFileName))
+        foreach (var entry in zip.Entries.Where(entry =>
+            !FileTool.IsEntryDirectory(entry)
+            && !DewMBridge.NormalizeEntryPath(entry.FullName).StartsWith("__MACOSX/", StringComparison.OrdinalIgnoreCase)
+            && DewMBridge.GetNormalizedEntryFileName(entry.FullName).Equals(ModTool.ManifiestFileName, StringComparison.OrdinalIgnoreCase)))
+        {
             result.Mods.Add(ReadModNameVersion(entry));
+        }
 
         return result;
     }
 
     static (string Name, string Version) ReadModNameVersion(ZipArchiveEntry entry)
     {
-        var manifest = JObject.Parse(ReadManifest(entry));
+        var manifest = JObject.Parse(ReadManifest(entry).TrimStart('\uFEFF'));
         return (
             manifest["Name"]?.ToString() ?? "(unknown)",
             manifest["Version"]?.ToString() ?? "?");
@@ -87,7 +92,7 @@ internal static class ModInstaller
     static (string Name, string Version) ReadModNameVersion(IArchiveEntry entry)
     {
         using var reader = new StreamReader(entry.OpenEntryStream());
-        var manifest = JObject.Parse(reader.ReadToEnd());
+        var manifest = JObject.Parse(reader.ReadToEnd().TrimStart('\uFEFF'));
         return (
             manifest["Name"]?.ToString() ?? "(unknown)",
             manifest["Version"]?.ToString() ?? "?");
@@ -186,12 +191,18 @@ internal static class ModInstaller
     static ModInstallResult InstallModRar(string filePath)
     {
         using var archive = ArchiveFactory.OpenArchive(filePath);
-        var manifestEntries = archive.Entries
+        var fileEntries = archive.Entries
             .Where(entry => entry.IsDirectory is false
-                && string.Equals(
-                    Path.GetFileName(entry.Key?.Replace('\\', '/')),
-                    ModTool.ManifiestFileName,
-                    StringComparison.OrdinalIgnoreCase))
+                && !DewMBridge.NormalizeEntryPath(entry.Key).StartsWith("__MACOSX/", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
+        var validationError = DewMBridge.ValidateModArchiveEntries(fileEntries.Select(e => e.Key));
+        if (validationError != null)
+            throw new Exception(validationError);
+
+        var manifestEntries = fileEntries
+            .Where(entry => DewMBridge.GetNormalizedEntryFileName(entry.Key)
+                .Equals(ModTool.ManifiestFileName, StringComparison.OrdinalIgnoreCase))
             .ToArray();
 
         if (manifestEntries.Length == 0)
@@ -209,8 +220,19 @@ internal static class ModInstaller
     static ModInstallResult InstallModZip(string filePath)
     {
         using var zip = ZipFile.OpenRead(filePath);
-        var manifestEntires = zip.Entries
-            .Where(entry => entry.Name == ModTool.ManifiestFileName).ToArray();
+        var fileEntries = zip.Entries
+            .Where(entry => !FileTool.IsEntryDirectory(entry)
+                && !DewMBridge.NormalizeEntryPath(entry.FullName).StartsWith("__MACOSX/", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
+        var validationError = DewMBridge.ValidateModArchiveEntries(fileEntries.Select(e => e.FullName));
+        if (validationError != null)
+            throw new Exception(validationError);
+
+        var manifestEntires = fileEntries
+            .Where(entry => DewMBridge.GetNormalizedEntryFileName(entry.FullName)
+                .Equals(ModTool.ManifiestFileName, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
 
         if (manifestEntires.Length == 0)
             throw new Exception("Not found manifest.json");
@@ -220,7 +242,7 @@ internal static class ModInstaller
             return InstallModPackZip(filePath, zip);
 
         //try unpack into mods dir
-        var manifestJson = JObject.Parse(ReadManifest(manifestEntires[0]));
+        var manifestJson = JObject.Parse(ReadManifest(manifestEntires[0]).TrimStart('\uFEFF'));
         ExtractModZipFile(Path.GetFileName(filePath), zip, Path.Combine(ModsDirPath));
 
         return new ModInstallResult
@@ -243,7 +265,20 @@ internal static class ModInstaller
         if (File.Exists(checkFileExist))
             File.Delete(checkFileExist);
 
-        zip.ExtractToDirectory(outputDir, true);
+        FileTool.MakeSureDirectory(outputDir);
+        foreach (var entry in zip.Entries)
+        {
+            if (FileTool.IsEntryDirectory(entry))
+                continue;
+
+            var normPath = DewMBridge.NormalizeEntryPath(entry.FullName);
+            if (string.IsNullOrWhiteSpace(normPath)
+                || normPath.StartsWith("__MACOSX/", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var destPath = FileTool.SafeJoin(outputDir, normPath);
+            ZipFileTool.Extract(entry, destPath);
+        }
     }
     public static string ReadManifest(ZipArchiveEntry entry)
     {

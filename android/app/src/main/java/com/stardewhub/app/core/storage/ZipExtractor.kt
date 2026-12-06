@@ -23,10 +23,165 @@ data class ZipExtractResult(
     val topLevelFolders: Set<String>
 )
 
+enum class ModArchiveKind {
+    VALID_MOD,
+    PC_SMAPI_INSTALLER,
+    ANDROID_SMAPI_API,
+    SOURCE_CODE,
+    ANDROID_APK,
+    NO_MANIFEST,
+    INVALID_ZIP
+}
+
+data class ModArchiveInspection(
+    val kind: ModArchiveKind,
+    val manifestCount: Int = 0,
+    val errorMessage: String? = null
+) {
+    val isValidMod: Boolean get() = kind == ModArchiveKind.VALID_MOD
+}
+
 @Singleton
 class ZipExtractor @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
+    /**
+     * Inspects a mod ZIP file before extraction to prevent accidentally extracting PC SMAPI installers
+     * (e.g. "SMAPI 4.5.2 installer"), Android SMAPI API packages, source archives, APKs, or non-mod ZIPs
+     * into /storage/emulated/0/DewM/Mods.
+     */
+    suspend fun inspectModZipFile(file: File): ModArchiveInspection = withContext(Dispatchers.IO) {
+        if (!file.exists() || file.length() < 4L) {
+            return@withContext ModArchiveInspection(
+                kind = ModArchiveKind.INVALID_ZIP,
+                errorMessage = "Selected file is empty or unreadable."
+            )
+        }
+        runCatching {
+            FileInputStream(file).use { stream -> inspectModZipStream(stream) }
+        }.getOrElse { err ->
+            ModArchiveInspection(
+                kind = ModArchiveKind.INVALID_ZIP,
+                errorMessage = "Invalid or corrupted ZIP archive (${err.message ?: err.javaClass.simpleName})."
+            )
+        }
+    }
+
+    suspend fun inspectModZipUri(zipUri: Uri): ModArchiveInspection = withContext(Dispatchers.IO) {
+        runCatching {
+            val stream = context.contentResolver.openInputStream(zipUri)
+                ?: return@withContext ModArchiveInspection(
+                    kind = ModArchiveKind.INVALID_ZIP,
+                    errorMessage = "Unable to open selected ZIP archive."
+                )
+            stream.use { inspectModZipStream(it) }
+        }.getOrElse { err ->
+            ModArchiveInspection(
+                kind = ModArchiveKind.INVALID_ZIP,
+                errorMessage = "Invalid or corrupted ZIP archive (${err.message ?: err.javaClass.simpleName})."
+            )
+        }
+    }
+
+    private fun inspectModZipStream(inputStream: InputStream): ModArchiveInspection {
+        var totalEntries = 0
+        var manifestCount = 0
+        var isPcSmapiInstaller = false
+        var hasSmapiDll = false
+        var isSourceCode = false
+        var hasAndroidManifest = false
+        var hasClassesDex = false
+
+        ZipInputStream(BufferedInputStream(inputStream)).use { zis ->
+            var entry: ZipEntry? = zis.nextEntry
+            while (entry != null) {
+                val cleanPath = sanitizeZipPath(entry.name)
+                    ?: return ModArchiveInspection(
+                        kind = ModArchiveKind.INVALID_ZIP,
+                        errorMessage = "Blocked unsafe ZIP entry path: ${entry.name}"
+                    )
+                if (cleanPath.isNotEmpty() && !cleanPath.startsWith("__MACOSX/", ignoreCase = true) && !entry.isDirectory) {
+                    totalEntries++
+                    val fileName = cleanPath.substringAfterLast('/')
+                    if (fileName.equals("manifest.json", ignoreCase = true)) {
+                        manifestCount++
+                    }
+                    if (fileName.equals("install on Windows.bat", ignoreCase = true) ||
+                        fileName.equals("install on Linux.sh", ignoreCase = true) ||
+                        fileName.equals("install on macOS.command", ignoreCase = true) ||
+                        fileName.equals("install.dat", ignoreCase = true) ||
+                        fileName.equals("SMAPI.Installer.dll", ignoreCase = true) ||
+                        fileName.equals("SMAPI.Installer.exe", ignoreCase = true)
+                    ) {
+                        isPcSmapiInstaller = true
+                    }
+                    if (fileName.equals("StardewModdingAPI.dll", ignoreCase = true)) {
+                        hasSmapiDll = true
+                    }
+                    if (fileName.equals("StardewModdingAPI.csproj", ignoreCase = true) ||
+                        cleanPath.contains("/src/SMAPI/", ignoreCase = true)
+                    ) {
+                        isSourceCode = true
+                    }
+                    if (cleanPath.equals("AndroidManifest.xml", ignoreCase = true)) {
+                        hasAndroidManifest = true
+                    }
+                    if (cleanPath.equals("classes.dex", ignoreCase = true)) {
+                        hasClassesDex = true
+                    }
+                }
+                zis.closeEntry()
+                entry = zis.nextEntry
+            }
+        }
+
+        if (totalEntries == 0) {
+            return ModArchiveInspection(
+                kind = ModArchiveKind.INVALID_ZIP,
+                errorMessage = "ZIP archive contains no files."
+            )
+        }
+
+        if (isPcSmapiInstaller && manifestCount == 0) {
+            return ModArchiveInspection(
+                kind = ModArchiveKind.PC_SMAPI_INSTALLER,
+                errorMessage = "This is the PC SMAPI Installer (not a mod) and cannot run on Android. MiniDew already includes SMAPI Android 4.5.2.1 built-in — do NOT put SMAPI in the Mods folder."
+            )
+        }
+
+        if (hasSmapiDll && manifestCount == 0) {
+            return ModArchiveInspection(
+                kind = ModArchiveKind.ANDROID_SMAPI_API,
+                errorMessage = "This is SMAPI Android API (not a mod). Install it from the SMAPI tab instead (or use MiniDew's built-in SMAPI 4.5.2.1)."
+            )
+        }
+
+        if (isSourceCode && manifestCount == 0) {
+            return ModArchiveInspection(
+                kind = ModArchiveKind.SOURCE_CODE,
+                errorMessage = "This archive contains source code, not an installable mod (missing manifest.json)."
+            )
+        }
+
+        if (hasAndroidManifest && hasClassesDex && manifestCount == 0) {
+            return ModArchiveInspection(
+                kind = ModArchiveKind.ANDROID_APK,
+                errorMessage = "This is an Android APK file, not a Stardew Valley mod ZIP."
+            )
+        }
+
+        if (manifestCount == 0) {
+            return ModArchiveInspection(
+                kind = ModArchiveKind.NO_MANIFEST,
+                errorMessage = "No manifest.json found in this ZIP — it is not a valid SMAPI mod."
+            )
+        }
+
+        return ModArchiveInspection(
+            kind = ModArchiveKind.VALID_MOD,
+            manifestCount = manifestCount
+        )
+    }
     /**
      * Verifies ZIP magic header and checks that all entries have safe relative paths.
      */

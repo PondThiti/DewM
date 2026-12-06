@@ -59,6 +59,9 @@ public class LauncherActivity : AppCompatActivity
         // Auto-install built-in SMAPI 4.5.2.1 (SDV 1.6.15.3 / Android 11+) on first launch or upgrade
         bool installedBundledSmapi = SMAPIInstaller.EnsureBundledSmapiInstalled(this);
 
+        // Auto-clean stray non-mod SMAPI installer folders (e.g. "SMAPI 4.5.2 installer") inside Mods/
+        var cleanedOnStart = DewMBridge.CleanupInvalidNonModFolders();
+
         //ready
         LauncherTheme.Load();
         LauncherOrientation.Apply(this);
@@ -68,6 +71,10 @@ public class LauncherActivity : AppCompatActivity
         if (installedBundledSmapi)
         {
             ToastNotifyTool.Notify($"Built-in SMAPI v{SMAPIInstaller.GetCurrentVersion()} ready!");
+        }
+        if (cleanedOnStart.Count > 0)
+        {
+            ToastNotifyTool.Notify($"Auto-cleaned invalid folder from Mods: {string.Join(", ", cleanedOnStart)}");
         }
 
         //run utils scripts
@@ -116,6 +123,11 @@ public class LauncherActivity : AppCompatActivity
         InstallDebug.Log("app: onResume");
 
         DewMBridge.MirrorSmapiLogToDewM();
+        var cleanedOnResume = DewMBridge.CleanupInvalidNonModFolders();
+        if (cleanedOnResume.Count > 0)
+        {
+            ToastNotifyTool.Notify($"Auto-cleaned invalid folder from Mods: {string.Join(", ", cleanedOnResume)}");
+        }
         _homePage?.RefreshAll();
         if (_selectedNavId == ModManagerId)
             _modPage?.Refresh();
@@ -576,6 +588,12 @@ public class LauncherActivity : AppCompatActivity
                     TaskTool.Fail("SMAPI is not installed. Install SMAPI from the SMAPI card first.");
                     return;
                 }
+            }
+
+            var cleanedBeforeLaunch = DewMBridge.CleanupInvalidNonModFolders();
+            if (cleanedBeforeLaunch.Count > 0)
+            {
+                TaskTool.NewLine($"Cleaned invalid folder(s) from Mods: {string.Join(", ", cleanedBeforeLaunch)}");
             }
 
             GameCloner.Setup();

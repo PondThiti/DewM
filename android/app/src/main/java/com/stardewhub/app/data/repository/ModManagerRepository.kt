@@ -52,6 +52,11 @@ data class ThaiModPackInstallSummary(
     val targetDisplayPath: String
 )
 
+data class LoadedModsResult(
+    val mods: List<InstalledMod>,
+    val cleanedInvalidFolders: List<String> = emptyList()
+)
+
 @Singleton
 class ModManagerRepository @Inject constructor(
     private val directStorageHelper: DirectModStorageHelper,
@@ -92,22 +97,30 @@ class ModManagerRepository @Inject constructor(
         }
     }
 
-    suspend fun loadInstalledMods(): List<InstalledMod> {
+    suspend fun loadInstalledMods(): List<InstalledMod> = loadInstalledModsWithCleanup().mods
+
+    suspend fun loadInstalledModsWithCleanup(): LoadedModsResult {
         val settings = appPreferences.getCurrentSettings()
+        val cleaned: List<String>
         val rawMods = when (settings.modStorageMode) {
             ModStorageMode.DIRECT_SHARED -> {
-                if (!directStorageHelper.hasDirectAccess()) return emptyList()
+                if (!directStorageHelper.hasDirectAccess()) return LoadedModsResult(emptyList())
                 directStorageHelper.ensureDewMDirectories(settings.directModsRelativePath)
+                cleaned = directStorageHelper.cleanupInvalidNonModFolders(settings.directModsRelativePath)
                 directStorageHelper.scanInstalledMods(settings.directModsRelativePath)
             }
 
             ModStorageMode.CUSTOM_SAF -> {
-                val uri = settings.modsTreeUri ?: return emptyList()
-                if (!safStorageHelper.hasPersistedPermission(uri)) return emptyList()
+                val uri = settings.modsTreeUri ?: return LoadedModsResult(emptyList())
+                if (!safStorageHelper.hasPersistedPermission(uri)) return LoadedModsResult(emptyList())
+                cleaned = safStorageHelper.cleanupInvalidNonModFolders(uri)
                 safStorageHelper.scanInstalledMods(uri)
             }
         }
-        return analyzeDependencies(rawMods)
+        return LoadedModsResult(
+            mods = analyzeDependencies(rawMods),
+            cleanedInvalidFolders = cleaned
+        )
     }
 
     suspend fun toggleModEnabled(mod: InstalledMod, enable: Boolean): Boolean {
@@ -129,6 +142,12 @@ class ModManagerRepository @Inject constructor(
     suspend fun importModZip(zipUri: Uri, fallbackName: String? = null): Result<ZipExtractResult> {
         val settings = appPreferences.getCurrentSettings()
         return runCatching {
+            val inspection = zipExtractor.inspectModZipUri(zipUri)
+            if (!inspection.isValidMod) {
+                throw IllegalArgumentException(
+                    inspection.errorMessage ?: "Selected ZIP is not a valid SMAPI mod (missing manifest.json)."
+                )
+            }
             when (settings.modStorageMode) {
                 ModStorageMode.DIRECT_SHARED -> {
                     val targetDir = directStorageHelper.ensureDewMDirectories(settings.directModsRelativePath)

@@ -17,6 +17,7 @@ import com.stardewhub.app.core.common.AppConstants
 import com.stardewhub.app.core.preferences.AppPreferences
 import com.stardewhub.app.core.preferences.ModStorageMode
 import com.stardewhub.app.core.storage.DirectModStorageHelper
+import com.stardewhub.app.core.storage.ModArchiveKind
 import com.stardewhub.app.core.storage.SafStorageHelper
 import com.stardewhub.app.core.storage.ZipExtractor
 import com.stardewhub.app.data.local.dao.DownloadRecordDao
@@ -157,6 +158,28 @@ class ModDownloadWorker @AssistedInject constructor(
                     )
                 }
                 throw IllegalStateException("Downloaded file ($safeFileName) is not a standard .zip archive.")
+            }
+
+            // 2b. Validate mod archive contents before extracting into Mods/ (blocks PC SMAPI Installer, etc.)
+            val inspection = zipExtractor.inspectModZipFile(tempFile)
+            if (!inspection.isValidMod) {
+                if (inspection.kind == ModArchiveKind.ANDROID_SMAPI_API && directStorageHelper.hasDirectAccess()) {
+                    directStorageHelper.ensureDewMDirectories(settings.directModsRelativePath)
+                    val savedSmapi = File(directStorageHelper.resolveSmapiDir(), safeFileName)
+                    tempFile.copyTo(savedSmapi, overwrite = true)
+                    downloadRecordDao.updateStatus(workIdStr, STAGE_COMPLETED, 100, null)
+                    return Result.success(
+                        workDataOf(
+                            KEY_PROGRESS to 100,
+                            KEY_STAGE to STAGE_SAVED_ARCHIVE,
+                            KEY_SAVED_PATH to savedSmapi.absolutePath,
+                            KEY_EXTRACTED_COUNT to 0
+                        )
+                    )
+                }
+                throw IllegalArgumentException(
+                    inspection.errorMessage ?: "Downloaded ZIP ($safeFileName) does not contain a valid mod manifest.json."
+                )
             }
 
             // 3. Auto-extract directly into Android 11+ DewM/Mods (or SAF fallback)

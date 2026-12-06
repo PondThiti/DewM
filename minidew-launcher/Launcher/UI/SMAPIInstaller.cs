@@ -453,7 +453,7 @@ internal static class SMAPIInstaller
             var destPath = Path.Combine(dlDir, safeAssetName);
 
             using var http = new HttpClient();
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("MiniDew/2.4.0");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("MiniDew/2.5.0");
             using (var resp = await http.GetAsync(targetAsset.BrowserDownloadUrl, HttpCompletionOption.ResponseHeadersRead))
             {
                 resp.EnsureSuccessStatusCode();

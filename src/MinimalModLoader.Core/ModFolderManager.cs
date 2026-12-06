@@ -66,6 +66,8 @@ public static class ModFolderManager
         var extractedCount = 0;
 
         using var archive = ZipFile.OpenRead(zipFilePath);
+        ValidateModZipArchive(archive);
+
         foreach (var entry in archive.Entries)
         {
             var normalized = NormalizeZipEntryPath(entry.FullName);
@@ -112,6 +114,172 @@ public static class ModFolderManager
             extractedCount,
             topFolders.OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToArray(),
             modsDirectory);
+    }
+
+    /// <summary>
+    /// Safely removes stray non-mod SMAPI installer / SMAPI runtime folders sitting inside Mods/
+    /// (e.g. "SMAPI 4.5.2 installer" accidentally extracted from PC SMAPI).
+    /// Never removes any folder containing a manifest.json anywhere inside it.
+    /// </summary>
+    public static IReadOnlyList<string> CleanupInvalidNonModFolders(string modsDirectory)
+    {
+        if (!Directory.Exists(modsDirectory))
+            return [];
+
+        var removed = new List<string>();
+        foreach (var dir in Directory.EnumerateDirectories(modsDirectory))
+        {
+            if (!IsConfirmedInvalidSmapiFolder(dir))
+                continue;
+
+            var name = Path.GetFileName(dir);
+            Directory.Delete(dir, recursive: true);
+            removed.Add(name);
+        }
+        return removed;
+    }
+
+    private static void ValidateModZipArchive(ZipArchive archive)
+    {
+        var hasManifest = false;
+        var isPcSmapiInstaller = false;
+        var hasSmapiDll = false;
+        var isSourceCode = false;
+        var hasAndroidManifest = false;
+        var hasClassesDex = false;
+
+        foreach (var entry in archive.Entries)
+        {
+            var normalized = NormalizeZipEntryPath(entry.FullName);
+            if (normalized is null)
+                throw new InvalidDataException($"Blocked unsafe ZIP entry path (Zip-Slip): '{entry.FullName}'.");
+
+            if (normalized.Length == 0 || normalized.StartsWith("__MACOSX/", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            var isDirectory = entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\');
+            if (isDirectory)
+                continue;
+
+            var fileName = normalized.Contains('/')
+                ? normalized[(normalized.LastIndexOf('/') + 1)..]
+                : normalized;
+
+            if (fileName.Equals("manifest.json", StringComparison.OrdinalIgnoreCase))
+                hasManifest = true;
+
+            if (fileName.Equals("install on Windows.bat", StringComparison.OrdinalIgnoreCase) ||
+                fileName.Equals("install on Linux.sh", StringComparison.OrdinalIgnoreCase) ||
+                fileName.Equals("install on macOS.command", StringComparison.OrdinalIgnoreCase) ||
+                fileName.Equals("install.dat", StringComparison.OrdinalIgnoreCase) ||
+                fileName.Equals("SMAPI.Installer.dll", StringComparison.OrdinalIgnoreCase) ||
+                fileName.Equals("SMAPI.Installer.exe", StringComparison.OrdinalIgnoreCase))
+            {
+                isPcSmapiInstaller = true;
+            }
+
+            if (fileName.Equals("StardewModdingAPI.dll", StringComparison.OrdinalIgnoreCase))
+                hasSmapiDll = true;
+
+            if (fileName.Equals("StardewModdingAPI.csproj", StringComparison.OrdinalIgnoreCase) ||
+                normalized.Contains("/src/SMAPI/", StringComparison.OrdinalIgnoreCase))
+            {
+                isSourceCode = true;
+            }
+
+            if (normalized.Equals("AndroidManifest.xml", StringComparison.OrdinalIgnoreCase))
+                hasAndroidManifest = true;
+            if (normalized.Equals("classes.dex", StringComparison.OrdinalIgnoreCase))
+                hasClassesDex = true;
+        }
+
+        if (isPcSmapiInstaller && !hasManifest)
+            throw new InvalidDataException("Archive is the PC SMAPI Installer, not a Stardew Valley mod (cannot be installed into Mods/).");
+
+        if (hasSmapiDll && !hasManifest)
+            throw new InvalidDataException("Archive is SMAPI Android API, not a Stardew Valley mod (do not extract into Mods/).");
+
+        if (isSourceCode && !hasManifest)
+            throw new InvalidDataException("Archive contains source code rather than a compiled mod.");
+
+        if (hasAndroidManifest && hasClassesDex && !hasManifest)
+            throw new InvalidDataException("Archive is an Android APK, not a Stardew Valley mod ZIP.");
+
+        if (!hasManifest)
+            throw new InvalidDataException("Archive does not contain a manifest.json and is not a valid SMAPI mod.");
+    }
+
+    private static bool IsConfirmedInvalidSmapiFolder(string dirPath)
+    {
+        if (ContainsManifestRecursive(dirPath, maxDepth: 4))
+            return false;
+
+        if (File.Exists(Path.Combine(dirPath, "install on Windows.bat")) ||
+            File.Exists(Path.Combine(dirPath, "install on Linux.sh")) ||
+            File.Exists(Path.Combine(dirPath, "install on macOS.command")))
+        {
+            return true;
+        }
+
+        var internalDir = Path.Combine(dirPath, "internal");
+        if (Directory.Exists(internalDir))
+        {
+            foreach (var plat in new[] { "windows", "linux", "macos" })
+            {
+                var platDir = Path.Combine(internalDir, plat);
+                if (File.Exists(Path.Combine(platDir, "install.dat")) ||
+                    File.Exists(Path.Combine(platDir, "SMAPI.Installer.dll")) ||
+                    File.Exists(Path.Combine(platDir, "SMAPI.Installer.exe")))
+                {
+                    return true;
+                }
+            }
+        }
+
+        if (File.Exists(Path.Combine(dirPath, "StardewModdingAPI.dll")) &&
+            (Directory.Exists(Path.Combine(dirPath, "smapi-internal")) ||
+             File.Exists(Path.Combine(dirPath, "SMAPI.Toolkit.dll"))))
+        {
+            return true;
+        }
+
+        if (File.Exists(Path.Combine(dirPath, "StardewModdingAPI.csproj")) ||
+            File.Exists(Path.Combine(dirPath, "src", "SMAPI", "StardewModdingAPI.csproj")))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private static bool ContainsManifestRecursive(string dirPath, int maxDepth, int depth = 0)
+    {
+        if (depth > maxDepth)
+            return false;
+
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(dirPath))
+            {
+                if (Path.GetFileName(file).Equals("manifest.json", StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            if (depth == maxDepth)
+                return false;
+
+            foreach (var sub in Directory.EnumerateDirectories(dirPath))
+            {
+                if (ContainsManifestRecursive(sub, maxDepth, depth + 1))
+                    return true;
+            }
+        }
+        catch
+        {
+            return true;
+        }
+
+        return false;
     }
 
     public static string SetModEnabled(string modFolderPath, bool enable)

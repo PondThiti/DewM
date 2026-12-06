@@ -8,8 +8,8 @@ object AppConstants {
     // MiniDew — Standalone .NET 9 Android Mod Runner APK (SMAPI-Launcher-style, by NomeDesu)
     const val MINIDEW_APP_NAME = "MiniDew"
     const val MINIDEW_PACKAGE = "com.nomedesu.minidew"
-    const val MINIDEW_VERSION_NAME = "2.4.0"
-    const val MINIDEW_ENGINE_VERSION = "2.4.0"
+    const val MINIDEW_VERSION_NAME = "2.5.0"
+    const val MINIDEW_ENGINE_VERSION = "2.5.0"
     const val MINIDEW_BASE_APK_ASSET = "minidew/minidew-base.apk"
     const val MINIDEW_RUNTIME_ASSET_DIR = "minidew/runtime"
     const val MINIDEW_LOG_FILENAME = "MiniDew-latest.txt"

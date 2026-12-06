@@ -260,6 +260,10 @@ internal static class ThaiModPackInstaller
         FileTool.MakeSureDirectory(modsDir);
         TaskTool.NewLine($"Target: {modsDir}");
 
+        var cleanedInvalid = DewMBridge.CleanupInvalidNonModFolders(modsDir);
+        if (cleanedInvalid.Count > 0)
+            TaskTool.NewLine($"Auto-removed invalid non-mod folder(s): {string.Join(", ", cleanedInvalid)}");
+
         var results = new List<ModInstallResult>();
         var failures = new List<string>();
         var cacheDir = Path.Combine(activity.CacheDir!.AbsolutePath, "thai_mod_pack");

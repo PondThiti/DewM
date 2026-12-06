@@ -271,6 +271,86 @@ public sealed class ModLoaderTests
         }
     }
 
+    [Fact]
+    public void ModFolderManager_RejectsPcSmapiInstallerAndAndroidSmapiApiZips()
+    {
+        var tempRoot = Path.Combine(Path.GetTempPath(), $"dewm_smapiguard_{Guid.NewGuid():N}");
+        var modsDir = Path.Combine(tempRoot, "Mods");
+        var pcInstallerZip = Path.Combine(tempRoot, "SMAPI 4.5.2.zip");
+        var androidApiZip = Path.Combine(tempRoot, "SMAPI-Android-4.5.2.1.zip");
+
+        try
+        {
+            Directory.CreateDirectory(tempRoot);
+
+            using (var archive = ZipFile.Open(pcInstallerZip, ZipArchiveMode.Create))
+            {
+                using (var w1 = new StreamWriter(archive.CreateEntry("SMAPI 4.5.2 installer/install on Windows.bat").Open()))
+                    w1.Write("@echo off");
+                using (var w2 = new StreamWriter(archive.CreateEntry("SMAPI 4.5.2 installer/internal/windows/install.dat").Open()))
+                    w2.Write("installer-data");
+            }
+
+            using (var archive = ZipFile.Open(androidApiZip, ZipArchiveMode.Create))
+            {
+                using (var w = new StreamWriter(archive.CreateEntry("SMAPI-Android-4.5.2.1/StardewModdingAPI.dll").Open()))
+                    w.Write("dll");
+            }
+
+            var pcEx = Assert.Throws<InvalidDataException>(() => ModFolderManager.InstallModZip(pcInstallerZip, modsDir));
+            Assert.Contains("PC SMAPI Installer", pcEx.Message);
+            Assert.False(Directory.Exists(Path.Combine(modsDir, "SMAPI 4.5.2 installer")));
+
+            var apiEx = Assert.Throws<InvalidDataException>(() => ModFolderManager.InstallModZip(androidApiZip, modsDir));
+            Assert.Contains("SMAPI Android API", apiEx.Message);
+            Assert.False(Directory.Exists(Path.Combine(modsDir, "SMAPI-Android-4.5.2.1")));
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot))
+                Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ModFolderManager_CleansUpStraySmapiInstallerFolder_WithoutTouchingRealMods()
+    {
+        var tempRoot = Path.Combine(Path.GetTempPath(), $"dewm_cleanup_{Guid.NewGuid():N}");
+        var modsDir = Path.Combine(tempRoot, "Mods");
+
+        try
+        {
+            // Stray PC SMAPI installer folder (matches the exact SMAPI log error)
+            var strayInstaller = Path.Combine(modsDir, "SMAPI 4.5.2 installer");
+            Directory.CreateDirectory(Path.Combine(strayInstaller, "internal", "windows"));
+            File.WriteAllText(Path.Combine(strayInstaller, "install on Windows.bat"), "@echo off");
+            File.WriteAllText(Path.Combine(strayInstaller, "internal", "windows", "install.dat"), "dat");
+
+            // Real mod folders (must NOT be touched)
+            var cpDir = Path.Combine(modsDir, "ContentPatcher");
+            Directory.CreateDirectory(cpDir);
+            File.WriteAllText(Path.Combine(cpDir, "manifest.json"), """{"Name":"Content Patcher","UniqueID":"Pathoschild.ContentPatcher","Version":"2.8.1"}""");
+
+            // Unrelated non-SMAPI folder (must NOT be touched)
+            var customNotesDir = Path.Combine(modsDir, "MyBackupNotes");
+            Directory.CreateDirectory(customNotesDir);
+            File.WriteAllText(Path.Combine(customNotesDir, "readme.txt"), "keep me");
+
+            var removed = ModFolderManager.CleanupInvalidNonModFolders(modsDir);
+
+            Assert.Single(removed);
+            Assert.Equal("SMAPI 4.5.2 installer", removed[0]);
+            Assert.False(Directory.Exists(strayInstaller));
+            Assert.True(Directory.Exists(cpDir));
+            Assert.True(Directory.Exists(customNotesDir));
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot))
+                Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
     private static DiscoveredMod MakeDiscovered(
         string id,
         string version,

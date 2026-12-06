@@ -577,6 +577,12 @@ internal sealed class ModManagerPage : LinearLayout
 
         try
         {
+            var cleaned = DewMBridge.CleanupInvalidNonModFolders();
+            if (cleaned.Count > 0)
+            {
+                Toast.MakeText(_context, $"Cleaned invalid folder(s) from Mods: {string.Join(", ", cleaned)}", ToastLength.Long)?.Show();
+            }
+
             var manifestFiles = new List<string>();
             Console.WriteLine("Start Refresh Mods..");
             ModTool.FindManifestFile(ModTool.ModsDir, manifestFiles);

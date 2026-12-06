@@ -118,6 +118,71 @@ class SafStorageHelper @Inject constructor(
             results.sortedBy { it.name.lowercase() }
         }
 
+    suspend fun cleanupInvalidNonModFolders(modsTreeUriString: String): List<String> =
+        withContext(Dispatchers.IO) {
+            val rootDir = DocumentFile.fromTreeUri(context, Uri.parse(modsTreeUriString))
+                ?: return@withContext emptyList()
+            if (!rootDir.exists() || !rootDir.isDirectory || !rootDir.canWrite()) {
+                return@withContext emptyList()
+            }
+
+            val removed = mutableListOf<String>()
+            for (child in rootDir.listFiles()) {
+                if (!child.isDirectory) continue
+                val childName = child.name ?: continue
+                if (!isConfirmedInvalidSmapiDocumentDir(child)) continue
+                if (runCatching { child.delete() }.getOrDefault(false)) {
+                    removed += childName
+                }
+            }
+            removed
+        }
+
+    private fun isConfirmedInvalidSmapiDocumentDir(dir: DocumentFile): Boolean {
+        if (containsManifestDocumentRecursive(dir, maxDepth = 3)) return false
+        val entries = dir.listFiles()
+        val fileNames = entries.filter { !it.isDirectory }.mapNotNull { it.name?.lowercase() }.toSet()
+        val dirNames = entries.filter { it.isDirectory }.mapNotNull { it.name?.lowercase() }.toSet()
+
+        if ("install on windows.bat" in fileNames ||
+            "install on linux.sh" in fileNames ||
+            "install on macos.command" in fileNames
+        ) {
+            return true
+        }
+        if ("stardewmoddingapi.dll" in fileNames &&
+            ("smapi-internal" in dirNames || "smapi.toolkit.dll" in fileNames)
+        ) {
+            return true
+        }
+        if ("stardewmoddingapi.csproj" in fileNames) {
+            return true
+        }
+        val internalDir = entries.firstOrNull { it.isDirectory && it.name.equals("internal", ignoreCase = true) }
+        if (internalDir != null) {
+            for (platDir in internalDir.listFiles().filter { it.isDirectory }) {
+                val pName = platDir.name?.lowercase() ?: continue
+                if (pName in setOf("windows", "linux", "macos")) {
+                    val platFiles = platDir.listFiles().filter { !it.isDirectory }.mapNotNull { it.name?.lowercase() }.toSet()
+                    if ("install.dat" in platFiles || "smapi.installer.dll" in platFiles || "smapi.installer.exe" in platFiles) {
+                        return true
+                    }
+                }
+            }
+        }
+        return false
+    }
+
+    private fun containsManifestDocumentRecursive(dir: DocumentFile, maxDepth: Int, depth: Int = 0): Boolean {
+        if (depth > maxDepth) return false
+        val files = runCatching { dir.listFiles() }.getOrNull() ?: return true
+        if (files.any { !it.isDirectory && it.name.equals("manifest.json", ignoreCase = true) }) {
+            return true
+        }
+        if (depth == maxDepth) return false
+        return files.any { it.isDirectory && containsManifestDocumentRecursive(it, maxDepth, depth + 1) }
+    }
+
     private fun collectModsRecursive(
         dir: DocumentFile,
         topLevelFolderName: String,

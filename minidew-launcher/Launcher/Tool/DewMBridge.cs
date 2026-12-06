@@ -165,6 +165,199 @@ internal static class DewMBridge
         return idx >= 0 ? norm.Substring(idx + 1) : norm;
     }
 
+    /// <summary>
+    /// Validates entries inside a mod archive (.zip / .rar) BEFORE extraction into Mods/.
+    /// Returns null if valid (contains manifest.json and is not a SMAPI installer),
+    /// or a clear human-readable error message explaining why extraction was blocked.
+    /// </summary>
+    public static string? ValidateModArchiveEntries(IEnumerable<string?> rawEntryPaths)
+    {
+        bool hasManifest = false;
+        bool isPcSmapiInstaller = false;
+        bool hasSmapiDll = false;
+        bool isSourceCode = false;
+        bool hasAndroidManifest = false;
+        bool hasClassesDex = false;
+
+        foreach (var raw in rawEntryPaths)
+        {
+            var norm = NormalizeEntryPath(raw);
+            if (string.IsNullOrWhiteSpace(norm)
+                || norm.StartsWith("__MACOSX/", StringComparison.OrdinalIgnoreCase)
+                || norm.EndsWith("/", StringComparison.Ordinal))
+                continue;
+
+            var fileName = GetNormalizedEntryFileName(norm);
+            if (fileName.Equals("manifest.json", StringComparison.OrdinalIgnoreCase))
+                hasManifest = true;
+
+            if (fileName.Equals("install on Windows.bat", StringComparison.OrdinalIgnoreCase)
+                || fileName.Equals("install on Linux.sh", StringComparison.OrdinalIgnoreCase)
+                || fileName.Equals("install on macOS.command", StringComparison.OrdinalIgnoreCase)
+                || fileName.Equals("install.dat", StringComparison.OrdinalIgnoreCase)
+                || fileName.Equals("SMAPI.Installer.dll", StringComparison.OrdinalIgnoreCase)
+                || fileName.Equals("SMAPI.Installer.exe", StringComparison.OrdinalIgnoreCase))
+            {
+                isPcSmapiInstaller = true;
+            }
+
+            if (fileName.Equals("StardewModdingAPI.dll", StringComparison.OrdinalIgnoreCase))
+                hasSmapiDll = true;
+
+            if (fileName.Equals("StardewModdingAPI.csproj", StringComparison.OrdinalIgnoreCase)
+                || norm.Contains("/src/SMAPI/", StringComparison.OrdinalIgnoreCase))
+            {
+                isSourceCode = true;
+            }
+
+            if (norm.Equals("AndroidManifest.xml", StringComparison.OrdinalIgnoreCase))
+                hasAndroidManifest = true;
+            if (norm.Equals("classes.dex", StringComparison.OrdinalIgnoreCase))
+                hasClassesDex = true;
+        }
+
+        if (isPcSmapiInstaller && !hasManifest)
+        {
+            return "This is the PC SMAPI Installer (not a Stardew Valley mod) and cannot run on Android.\n\n" +
+                   "MiniDew already includes SMAPI Android 4.5.2.1 built-in — do NOT install SMAPI into the Mods folder.";
+        }
+
+        if (hasSmapiDll && !hasManifest)
+        {
+            return "This is SMAPI Android API (not a mod).\n\n" +
+                   "MiniDew already includes SMAPI 4.5.2.1 built-in, or install it from the Runner tab → SMAPI card.";
+        }
+
+        if (isSourceCode && !hasManifest)
+            return "This archive contains source code, not a compiled Stardew Valley mod.";
+
+        if (hasAndroidManifest && hasClassesDex && !hasManifest)
+            return "This is an Android APK file, not a Stardew Valley mod archive.";
+
+        if (!hasManifest)
+            return "Not found manifest.json — this archive is not a valid SMAPI mod.";
+
+        return null;
+    }
+
+    /// <summary>
+    /// Safely detects and deletes stray non-mod SMAPI installer / SMAPI runtime folders sitting inside
+    /// Mods/ (e.g. "SMAPI 4.5.2 installer" accidentally extracted from Nexus Mods #2400).
+    /// NEVER deletes any folder that contains a manifest.json anywhere inside it.
+    /// </summary>
+    public static IReadOnlyList<string> CleanupInvalidNonModFolders(string? modsDirOverride = null)
+    {
+        var removed = new List<string>();
+        try
+        {
+            string modsDir = string.IsNullOrWhiteSpace(modsDirOverride)
+                ? GetActiveModsDir()
+                : modsDirOverride;
+            if (!Directory.Exists(modsDir))
+                return removed;
+
+            foreach (var dir in Directory.GetDirectories(modsDir))
+            {
+                try
+                {
+                    if (!IsConfirmedInvalidSmapiFolder(dir))
+                        continue;
+
+                    var name = Path.GetFileName(dir);
+                    Directory.Delete(dir, recursive: true);
+                    removed.Add(name);
+                    Console.WriteLine($"[MiniDew] Auto-removed invalid non-mod folder from Mods: {name}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[MiniDew] Could not remove invalid folder '{dir}': {ex.Message}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[MiniDew] CleanupInvalidNonModFolders skipped: {ex.Message}");
+        }
+        return removed;
+    }
+
+    static bool IsConfirmedInvalidSmapiFolder(string dirPath)
+    {
+        // Hard safety guard: NEVER touch any directory that contains a manifest.json anywhere inside
+        if (ContainsManifestRecursive(dirPath, maxDepth: 4))
+            return false;
+
+        // 1. PC SMAPI Installer signature (e.g. "SMAPI 4.5.2 installer")
+        if (File.Exists(Path.Combine(dirPath, "install on Windows.bat"))
+            || File.Exists(Path.Combine(dirPath, "install on Linux.sh"))
+            || File.Exists(Path.Combine(dirPath, "install on macOS.command")))
+        {
+            return true;
+        }
+
+        string internalDir = Path.Combine(dirPath, "internal");
+        if (Directory.Exists(internalDir))
+        {
+            string[] platforms = { "windows", "linux", "macos" };
+            foreach (var plat in platforms)
+            {
+                string platDir = Path.Combine(internalDir, plat);
+                if (File.Exists(Path.Combine(platDir, "install.dat"))
+                    || File.Exists(Path.Combine(platDir, "SMAPI.Installer.dll"))
+                    || File.Exists(Path.Combine(platDir, "SMAPI.Installer.exe")))
+                {
+                    return true;
+                }
+            }
+        }
+
+        // 2. Misplaced Android SMAPI API folder (e.g. "SMAPI-Android-4.5.2.1")
+        bool hasSmapiApiAtRoot = File.Exists(Path.Combine(dirPath, "StardewModdingAPI.dll"))
+            && (Directory.Exists(Path.Combine(dirPath, "smapi-internal"))
+                || File.Exists(Path.Combine(dirPath, "SMAPI.Toolkit.dll")));
+        if (hasSmapiApiAtRoot)
+            return true;
+
+        // 3. Misplaced SMAPI GitHub source code folder
+        if (File.Exists(Path.Combine(dirPath, "StardewModdingAPI.csproj"))
+            || File.Exists(Path.Combine(dirPath, "src", "SMAPI", "StardewModdingAPI.csproj")))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    static bool ContainsManifestRecursive(string dirPath, int maxDepth, int depth = 0)
+    {
+        try
+        {
+            if (depth > maxDepth)
+                return false;
+
+            foreach (var file in Directory.EnumerateFiles(dirPath))
+            {
+                if (Path.GetFileName(file).Equals("manifest.json", StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            if (depth == maxDepth)
+                return false;
+
+            foreach (var sub in Directory.EnumerateDirectories(dirPath))
+            {
+                if (ContainsManifestRecursive(sub, maxDepth, depth + 1))
+                    return true;
+            }
+        }
+        catch
+        {
+            // Err on the side of safety: if unreadable, pretend manifest might exist so we never delete it
+            return true;
+        }
+        return false;
+    }
+
     public static bool IsValidSmapiAndroidZip(string zipPath)
     {
         var res = ResolveSmapiArchive(zipPath, allowNestedExtraction: true);

@@ -121,6 +121,88 @@ class DirectModStorageHelper @Inject constructor(
         results.sortedBy { it.name.lowercase() }
     }
 
+    /**
+     * Safely detects and removes stray non-mod SMAPI installer / SMAPI API folders inside Mods/
+     * (e.g. "SMAPI 4.5.2 installer" accidentally extracted into /storage/emulated/0/DewM/Mods).
+     * NEVER deletes any folder that contains a manifest.json anywhere inside it.
+     */
+    suspend fun cleanupInvalidNonModFolders(
+        modsRelativePath: String = AppConstants.DEFAULT_MODS_RELATIVE_PATH
+    ): List<String> = withContext(Dispatchers.IO) {
+        if (!hasDirectAccess()) return@withContext emptyList()
+        val rootDir = resolveModsDir(modsRelativePath)
+        if (!rootDir.exists() || !rootDir.isDirectory) return@withContext emptyList()
+
+        val removed = mutableListOf<String>()
+        for (child in rootDir.listFiles().orEmpty()) {
+            if (!child.isDirectory) continue
+            if (!isConfirmedInvalidSmapiFolder(child)) continue
+            if (runCatching { child.deleteRecursively() }.getOrDefault(false)) {
+                removed += child.name
+            }
+        }
+        removed
+    }
+
+    private fun isConfirmedInvalidSmapiFolder(dir: File): Boolean {
+        // Hard safety guard: NEVER delete any folder containing a manifest.json anywhere inside
+        if (containsManifestRecursive(dir, maxDepth = 4)) return false
+
+        // 1. PC SMAPI Installer signature (e.g. "SMAPI 4.5.2 installer")
+        if (File(dir, "install on Windows.bat").isFile ||
+            File(dir, "install on Linux.sh").isFile ||
+            File(dir, "install on macOS.command").isFile
+        ) {
+            return true
+        }
+
+        val internalDir = File(dir, "internal")
+        if (internalDir.isDirectory) {
+            for (plat in listOf("windows", "linux", "macos")) {
+                val platDir = File(internalDir, plat)
+                if (File(platDir, "install.dat").isFile ||
+                    File(platDir, "SMAPI.Installer.dll").isFile ||
+                    File(platDir, "SMAPI.Installer.exe").isFile
+                ) {
+                    return true
+                }
+            }
+        }
+
+        // 2. Misplaced Android SMAPI API folder
+        if (File(dir, "StardewModdingAPI.dll").isFile &&
+            (File(dir, "smapi-internal").isDirectory || File(dir, "SMAPI.Toolkit.dll").isFile)
+        ) {
+            return true
+        }
+
+        // 3. Misplaced SMAPI source code folder
+        if (File(dir, "StardewModdingAPI.csproj").isFile ||
+            File(dir, "src/SMAPI/StardewModdingAPI.csproj").isFile
+        ) {
+            return true
+        }
+
+        return false
+    }
+
+    private fun containsManifestRecursive(dir: File, maxDepth: Int, depth: Int = 0): Boolean {
+        if (depth > maxDepth) return false
+        val children = runCatching { dir.listFiles() }.getOrNull() ?: return true
+        for (child in children) {
+            if (child.isFile && child.name.equals("manifest.json", ignoreCase = true)) {
+                return true
+            }
+        }
+        if (depth == maxDepth) return false
+        for (child in children) {
+            if (child.isDirectory && containsManifestRecursive(child, maxDepth, depth + 1)) {
+                return true
+            }
+        }
+        return false
+    }
+
     private fun collectModsRecursive(
         dir: File,
         parentDisabled: Boolean,
