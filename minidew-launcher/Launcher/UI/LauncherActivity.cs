@@ -56,11 +56,19 @@ public class LauncherActivity : AppCompatActivity
         //assert
         AssertRequirement();
 
+        // Auto-install built-in SMAPI 4.5.2.1 (SDV 1.6.15.3 / Android 11+) on first launch or upgrade
+        bool installedBundledSmapi = SMAPIInstaller.EnsureBundledSmapiInstalled(this);
+
         //ready
         LauncherTheme.Load();
         LauncherOrientation.Apply(this);
         SetupLauncherPage();
         SetDarkMode();
+
+        if (installedBundledSmapi)
+        {
+            ToastNotifyTool.Notify($"Built-in SMAPI v{SMAPIInstaller.GetCurrentVersion()} ready!");
+        }
 
         //run utils scripts
         ProcessAdbExtras();
@@ -177,12 +185,45 @@ public class LauncherActivity : AppCompatActivity
     private void ProcessDewMExtras(Intent? intent)
     {
         if (intent == null) return;
+
+        string? resolvedPath = null;
+        string? uriStr = intent.GetStringExtra(DewMBridge.ExtraSmapiZipUri);
+        Android.Net.Uri? contentUri = null;
+        if (!string.IsNullOrWhiteSpace(uriStr))
+        {
+            intent.RemoveExtra(DewMBridge.ExtraSmapiZipUri);
+            contentUri = Android.Net.Uri.Parse(uriStr);
+        }
+        else if (intent.ClipData is { ItemCount: > 0 } clip)
+        {
+            contentUri = clip.GetItemAt(0)?.Uri;
+        }
+
+        if (contentUri != null && string.Equals(contentUri.Scheme, "content", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                resolvedPath = FilePickerTool.CopyUriToCache(this, contentUri);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[MiniDew] CopyUriToCache from DewM failed: {ex.Message}");
+            }
+        }
+
         var stagedZip = intent.GetStringExtra(DewMBridge.ExtraSmapiZipPath);
-        if (string.IsNullOrWhiteSpace(stagedZip))
+        if (!string.IsNullOrWhiteSpace(stagedZip))
+        {
+            intent.RemoveExtra(DewMBridge.ExtraSmapiZipPath);
+            if (string.IsNullOrWhiteSpace(resolvedPath))
+                resolvedPath = stagedZip;
+        }
+
+        if (string.IsNullOrWhiteSpace(resolvedPath))
             return;
 
-        intent.RemoveExtra(DewMBridge.ExtraSmapiZipPath);
-        if (SMAPIInstaller.TryInstallFromStagedZip(stagedZip, out var error))
+        SMAPIInstaller.OnInstalledSMAPI = () => _homePage?.RefreshAll();
+        if (SMAPIInstaller.TryInstallFromStagedZip(resolvedPath, out var error))
         {
             ToastNotifyTool.Notify($"MiniDew installed SMAPI v{SMAPIInstaller.GetCurrentVersion()} from DewM!");
             _homePage?.RefreshAll();
@@ -514,8 +555,21 @@ public class LauncherActivity : AppCompatActivity
             TaskTool.NewLine("Checking SMAPI installation");
             if (SMAPIInstaller.IsInstalled is false)
             {
-                TaskTool.Fail("SMAPI is not installed. Install SMAPI from the SMAPI card first.");
-                return;
+                if (SMAPIInstaller.HasBundledSmapiAsset(launcherActivity))
+                {
+                    TaskTool.NewLine($"Installing built-in SMAPI {SMAPIInstaller.BundledSmapiDisplayVersion}...");
+                    if (!SMAPIInstaller.TryInstallBundledSmapi(launcherActivity, out var bundleErr))
+                    {
+                        TaskTool.Fail(bundleErr ?? "Failed to install built-in SMAPI.");
+                        return;
+                    }
+                    MainThread.BeginInvokeOnMainThread(() => Instance?._homePage?.RefreshAll());
+                }
+                else
+                {
+                    TaskTool.Fail("SMAPI is not installed. Install SMAPI from the SMAPI card first.");
+                    return;
+                }
             }
 
             GameCloner.Setup();

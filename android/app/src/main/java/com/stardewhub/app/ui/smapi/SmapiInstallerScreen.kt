@@ -369,6 +369,24 @@ fun SmapiInstallerScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
+                // Built-in offline SMAPI 4.5.2.1 (SDV 1.6.15.3 / Android 11+)
+                Button(
+                    onClick = { viewModel.installBundledSmapiAndSendToMiniDew() },
+                    enabled = !isRunning,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MiniDewObsidian,
+                        contentColor = MiniDewMint
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.smapi_api_install_bundled),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
                 state.releasesError?.let { err ->
                     Text(
                         text = err,
@@ -408,7 +426,7 @@ fun SmapiInstallerScreen(
                 val selectedRel = state.selectedSmapiRelease
                 val hasDirectDownload = !selectedRel?.primaryAssetUrl.isNullOrBlank()
 
-                Button(
+                OutlinedButton(
                     onClick = {
                         if (hasDirectDownload) {
                             viewModel.downloadSmapiApiAndSendToMiniDew()
@@ -432,7 +450,7 @@ fun SmapiInstallerScreen(
                         } else {
                             stringResource(R.string.smapi_api_open_web)
                         },
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
 

@@ -56,13 +56,14 @@
     <!-- MiniDew Mod Runner (ตัวรันม็อดสไตล์ SMAPI Launcher บน .NET 9 Android) -->
     <string name="smapi_title">ตัวรันม็อด MiniDew</string>
     <string name="minidew_hero_subtitle">ตัวรันม็อดสไตล์ SMAPI Launcher • พัฒนาโดย NomeDesu</string>
-    <string name="minidew_hero_desc">ติดตั้งแอป MiniDew (โลโก้ไก่สีดำมิ้น) ผ่าน DewM แล้วดาวน์โหลดไฟล์ SMAPI API (.zip) จากเว็บ เพื่อให้ MiniDew รันตัวเกม Stardew Valley พร้อมม็อดจริงจาก /DewM/Mods โดยตรง</string>
+    <string name="minidew_hero_desc">ติดตั้งแอป MiniDew (โลโก้ไก่สีดำมิ้น) ผ่าน DewM พร้อมฝัง SMAPI 4.5.2.1 (SDV 1.6.15.3 / Android 11+) ไว้ในตัว เปิดแอปติดตั้งให้อัตโนมัติและรันม็อดจริงจาก /DewM/Mods ได้ทันที</string>
     <string name="minidew_compat_title">ตรวจสุขภาพ APK และความเข้ากันได้ 16KB</string>
     <string name="minidew_compat_all_ok">ผ่านการตรวจสอบ 16KB ELF, 16KB ZIP และความเข้ากันได้ Android 14–16 / HyperOS ครบถ้วน</string>
-    <string name="minidew_builder_desc">ขั้นที่ 1: ติดตั้งแอป MiniDew (.NET 9 Android ตัวรันม็อดสไตล์ SMAPI Launcher, โลโก้ไก่ดำมิ้น, จัดเรียง 16KB พร้อมบันทึกสำเนาไว้ที่ DewM/Builds/MiniDew-v2.2.0.apk)</string>
-    <string name="smapi_api_web_title">ขั้นที่ 2: โหลด SMAPI API (.zip จากเว็บ)</string>
-    <string name="smapi_api_web_desc">MiniDew ใช้ไฟล์ SMAPI Android API (.zip จาก NRTnarathip/SMAPI-Android-1.6) ในการรันม็อดจริง ดาวน์โหลดจากเว็บด้านล่างหรือเลือกไฟล์ .zip แล้วส่งเข้า MiniDew ได้ทันที</string>
-    <string name="smapi_api_download_send">โหลด SMAPI API และส่งเข้า MiniDew</string>
+    <string name="minidew_builder_desc">ขั้นที่ 1: ติดตั้งแอป MiniDew (.NET 9 Android ฝัง SMAPI 4.5.2.1 สำหรับเกม 1.6.15.3 ในตัว, โลโก้ไก่ดำมิ้น พร้อมบันทึกสำเนาไว้ที่ DewM/Builds/MiniDew-v2.3.0.apk)</string>
+    <string name="smapi_api_web_title">ขั้นที่ 2: SMAPI 4.5.2.1 ในตัว (ออฟไลน์) / เว็บ</string>
+    <string name="smapi_api_web_desc">ฝังไฟล์ SMAPI-Android-4.5.2.1 (สำหรับเกม 1.6.15.3 / Android 11+) ไว้ในทั้ง DewM และ MiniDew แล้ว กดส่งเข้า MiniDew แบบออฟไลน์ได้ทันที หรือเลือกโหลดเวอร์ชันอื่นจากเว็บด้านล่าง</string>
+    <string name="smapi_api_install_bundled">ติดตั้ง SMAPI 4.5.2.1 ในตัว (ออฟไลน์)</string>
+    <string name="smapi_api_download_send">โหลด SMAPI จากเว็บแล้วส่งเข้า MiniDew</string>
     <string name="smapi_api_open_web">เปิดเว็บโหลด SMAPI API</string>
     <string name="smapi_api_open_web_short">หน้าเว็บ SMAPI</string>
     <string name="smapi_api_pick_zip">เลือกไฟล์ SMAPI .zip</string>

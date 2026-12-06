@@ -110,7 +110,7 @@ class SmapiPatcherEngine @Inject constructor(
                 ?: throw IllegalStateException("Bundled MiniDew APK could not be verified.")
             log("Verified MiniDew Runner APK: ${meta.packageName} v${meta.versionName ?: AppConstants.MINIDEW_VERSION_NAME} (${stagedApk.length() / (1024 * 1024)} MB).")
 
-            // Ensure DewM/Mods & DewM/SMAPI shared directories exist and export a backup copy
+            // Ensure DewM/Mods & DewM/SMAPI shared directories exist and export backup copies
             val settings = appPreferences.getCurrentSettings()
             val modsRelPath = settings.directModsRelativePath.ifBlank { AppConstants.DEFAULT_MODS_RELATIVE_PATH }
             if (directModStorageHelper.hasDirectAccess()) {
@@ -120,6 +120,16 @@ class SmapiPatcherEngine @Inject constructor(
                     val exported = File(buildsDir, "MiniDew-v${AppConstants.MINIDEW_VERSION_NAME}.apk")
                     stagedApk.copyTo(exported, overwrite = true)
                     log("Saved copy to ${exported.absolutePath}")
+                }
+                runCatching {
+                    val smapiDir = directModStorageHelper.resolveSmapiDir().apply { mkdirs() }
+                    val smapiOut = File(smapiDir, AppConstants.BUNDLED_SMAPI_FILENAME)
+                    if (!smapiOut.exists()) {
+                        context.assets.open(AppConstants.BUNDLED_SMAPI_ASSET).use { input ->
+                            FileOutputStream(smapiOut).use { out -> input.copyTo(out, 64 * 1024) }
+                        }
+                        log("Exported built-in SMAPI ${AppConstants.BUNDLED_SMAPI_VERSION} to ${smapiOut.absolutePath}")
+                    }
                 }
             }
 
@@ -151,6 +161,75 @@ class SmapiPatcherEngine @Inject constructor(
                     stage = PatchStage.FAILED,
                     progressPercent = 0,
                     currentDetail = "MiniDew installation failed",
+                    logs = log("ERROR: $errMsg"),
+                    errorMessage = errMsg
+                )
+            )
+        }
+    }.flowOn(Dispatchers.IO)
+
+    fun installBundledSmapiZip(): Flow<PatchProgress> = flow {
+        val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.US)
+        val logs = mutableListOf<String>()
+        fun log(msg: String): List<String> {
+            logs += "[${timeFormat.format(Date())}] $msg"
+            return logs.toList()
+        }
+
+        try {
+            emit(
+                PatchProgress(
+                    stage = PatchStage.DOWNLOADING_SMAPI,
+                    progressPercent = 25,
+                    currentDetail = "Extracting built-in SMAPI ${AppConstants.BUNDLED_SMAPI_VERSION} (SDV ${AppConstants.BUNDLED_SMAPI_GAME_TARGET})…",
+                    logs = log("Preparing built-in SMAPI ${AppConstants.BUNDLED_SMAPI_VERSION} (${AppConstants.BUNDLED_SMAPI_FILENAME})…")
+                )
+            )
+
+            val destDir = if (directModStorageHelper.hasDirectAccess()) {
+                directModStorageHelper.ensureDewMDirectories()
+                directModStorageHelper.resolveSmapiDir().apply { mkdirs() }
+            } else {
+                File(context.cacheDir, "minidew/smapi_zips").apply { mkdirs() }
+            }
+            val destFile = File(destDir, AppConstants.BUNDLED_SMAPI_FILENAME)
+            context.assets.open(AppConstants.BUNDLED_SMAPI_ASSET).use { input ->
+                FileOutputStream(destFile).use { out ->
+                    input.copyTo(out, 64 * 1024)
+                }
+            }
+
+            emit(
+                PatchProgress(
+                    stage = PatchStage.PATCHING_SMAPI,
+                    progressPercent = 80,
+                    currentDetail = "Verifying built-in StardewModdingAPI.dll…",
+                    logs = log("Extracted ${destFile.name} (${destFile.length() / 1024} KB). Verifying archive…")
+                )
+            )
+
+            val validationErr = validateSmapiAndroidZip(destFile)
+            if (validationErr != null) {
+                destFile.delete()
+                throw IllegalStateException(validationErr)
+            }
+
+            emit(
+                PatchProgress(
+                    stage = PatchStage.COMPLETED,
+                    progressPercent = 100,
+                    currentDetail = "Built-in SMAPI ${AppConstants.BUNDLED_SMAPI_VERSION} ready! Sending to MiniDew…",
+                    logs = log("DONE: Ready at ${destFile.absolutePath}"),
+                    outputApkPath = destFile.absolutePath
+                )
+            )
+        } catch (t: Throwable) {
+            val errMsg = t.message ?: t.javaClass.simpleName
+            emit(
+                PatchProgress(
+                    stage = PatchStage.FAILED,
+                    progressPercent = 0,
+                    currentDetail = "Built-in SMAPI extraction failed",
                     logs = log("ERROR: $errMsg"),
                     errorMessage = errMsg
                 )
@@ -241,9 +320,10 @@ class SmapiPatcherEngine @Inject constructor(
                     logs = log("Verifying downloaded SMAPI zip (${tempFile.length() / 1024} KB)…")
                 )
             )
-            if (!isValidSmapiAndroidZip(tempFile)) {
+            val validationErr = validateSmapiAndroidZip(tempFile)
+            if (validationErr != null) {
                 tempFile.delete()
-                throw IllegalStateException("Downloaded zip is missing StardewModdingAPI.dll.")
+                throw IllegalStateException(validationErr)
             }
 
             if (destFile.exists()) destFile.delete()
@@ -306,9 +386,10 @@ class SmapiPatcherEngine @Inject constructor(
                 }
             } ?: throw IllegalStateException("Cannot open selected .zip file.")
 
-            if (!isValidSmapiAndroidZip(destFile)) {
+            val validationErr = validateSmapiAndroidZip(destFile)
+            if (validationErr != null) {
                 destFile.delete()
-                throw IllegalStateException("Selected .zip does not contain StardewModdingAPI.dll.")
+                throw IllegalStateException(validationErr)
             }
 
             emit(
@@ -402,21 +483,68 @@ class SmapiPatcherEngine @Inject constructor(
         File(context.cacheDir, "smapi").deleteRecursively()
     }
 
-    private fun isValidSmapiAndroidZip(file: File): Boolean {
+    /**
+     * Returns null if valid, or a human-readable diagnostic error message if invalid.
+     * Supports Windows backslash paths, nested .zip archives, and diagnoses GitHub Source Code / PC installers.
+     */
+    private fun validateSmapiAndroidZip(file: File, allowNested: Boolean = true): String? {
+        if (!file.exists() || file.length() <= 0L) {
+            return "Selected file is empty or unreadable."
+        }
+        if (file.length() > 100L * 1024 * 1024) {
+            return "Selected file is too large (${file.length() / (1024 * 1024)} MB) to be SMAPI Android API."
+        }
         return runCatching {
-            if (!file.exists() || file.length() <= 0L || file.length() > 25L * 1024 * 1024) return false
             ZipFile(file).use { zip ->
-                val entries = zip.entries()
-                while (entries.hasMoreElements()) {
-                    val name = entries.nextElement().name
-                    if (name.equals("StardewModdingAPI.dll", ignoreCase = true) ||
-                        name.endsWith("/StardewModdingAPI.dll", ignoreCase = true)
-                    ) {
-                        return true
+                val entries = mutableListOf<String>()
+                val nestedCandidates = mutableListOf<java.util.zip.ZipEntry>()
+                val enumEntries = zip.entries()
+                while (enumEntries.hasMoreElements()) {
+                    val entry = enumEntries.nextElement()
+                    if (entry.isDirectory) continue
+                    val norm = entry.name.replace('\\', '/').trimStart('/')
+                    if (norm.startsWith("__MACOSX/", ignoreCase = true)) continue
+                    entries += norm
+                    val baseName = norm.substringAfterLast('/')
+                    if (baseName.equals("StardewModdingAPI.dll", ignoreCase = true)) {
+                        return@use null
+                    }
+                    if (allowNested && baseName.endsWith(".zip", ignoreCase = true)) {
+                        nestedCandidates += entry
                     }
                 }
-                false
+
+                // Check nested .zip (e.g. Nexus/Discord wrapper zip)
+                if (allowNested && nestedCandidates.isNotEmpty()) {
+                    val tempNested = File(context.cacheDir, "minidew/nested_check_${System.currentTimeMillis()}.zip")
+                    tempNested.parentFile?.mkdirs()
+                    try {
+                        for (nested in nestedCandidates.take(3)) {
+                            zip.getInputStream(nested).use { input ->
+                                FileOutputStream(tempNested).use { out -> input.copyTo(out, 32 * 1024) }
+                            }
+                            if (validateSmapiAndroidZip(tempNested, allowNested = false) == null) {
+                                // Replace outer file with unwrapped inner SMAPI zip so MiniDew can read it directly
+                                tempNested.copyTo(file, overwrite = true)
+                                return@use null
+                            }
+                        }
+                    } finally {
+                        tempNested.delete()
+                    }
+                }
+
+                when {
+                    entries.any { it.endsWith("StardewModdingAPI.csproj", ignoreCase = true) || it.contains("/src/SMAPI/", ignoreCase = true) } ->
+                        "This is GitHub Source Code (.zip), not a compiled SMAPI Android build. Select a release with a compiled .zip (e.g. SMAPI-4.3.2.1) or download from Nexus Mods."
+                    entries.any { it.endsWith("install on Windows.bat", ignoreCase = true) || it.endsWith("install.dat", ignoreCase = true) } ->
+                        "This is the PC SMAPI Installer, which cannot run on Android. Please use SMAPI for Android (.zip)."
+                    else ->
+                        "Selected .zip does not contain StardewModdingAPI.dll for Android."
+                }
             }
-        }.getOrDefault(false)
+        }.getOrElse { err ->
+            "Selected file is not a valid .zip archive (${err.message ?: err.javaClass.simpleName})."
+        }
     }
 }

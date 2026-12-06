@@ -56,8 +56,9 @@ internal static class FileTool
         return dirNames.FirstOrDefault();
     }
 
-    //beware don't use entry.Name, it's not works if it dir entry
-    internal static bool IsEntryDirectory(ZipArchiveEntry entry) => entry.FullName.EndsWith("/");
+    //beware don't use entry.Name, it's not works if it dir entry (handle both '/' and Windows '\')
+    internal static bool IsEntryDirectory(ZipArchiveEntry entry)
+        => entry.FullName.EndsWith("/") || entry.FullName.EndsWith("\\");
     internal static bool IsEntryFile(ZipArchiveEntry entry) => !IsEntryDirectory(entry);
 
     /// <summary>แตก archive (zip/rar) ลงโฟลเดอร์ปลายทาง — SharpCompress รองรับทั้งสองแบบ</summary>

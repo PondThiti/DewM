@@ -48,6 +48,22 @@ internal static class FilePickerTool
         return await Xamarin.Essentials.FilePicker.PickAsync(options);
     }
 
+    /// <summary>เลือกไฟล์เดียวผ่าน SAF แล้วคัดลอกเข้า cache (แก้ปัญหา Android 11+ content:// และ UnauthorizedAccessException)</summary>
+    public static async Task<(bool Cancelled, string? CachedPath, string? Error)> PickSingleArchiveToCacheAsync()
+    {
+        if (CheckStoragePermission() is false)
+            return (false, null, "Storage permission was not granted.");
+
+        var files = await StartPick(["*/*"], allowMultiple: false);
+        if (files is null)
+            return (false, null, "Could not read the selected file from Android file picker. Try moving the .zip to Downloads or /DewM/SMAPI.");
+
+        if (files.Count == 0)
+            return (true, null, null);
+
+        return (false, files[0], null);
+    }
+
     /// <summary>
     /// เลือกไฟล์ mod (.zip/.rar) ได้หลายไฟล์ คืนเป็น path ของสำเนาใน cache dir
     /// (Xamarin.Essentials 1.7.7 ไม่ส่ง EXTRA_ALLOW_MULTIPLE จึงต้องเปิด picker เอง)
@@ -61,7 +77,7 @@ internal static class FilePickerTool
         }
 
         // DocumentsUI มอง .rar เป็น mime แปลก ๆ แล้วเทาไฟล์ทิ้งถ้าใส่ตัวกรอง — ใช้ */* แล้วตรวจ ext ตอนติดตั้ง
-        return StartMultiPick(["*/*"]);
+        return StartPick(["*/*"], allowMultiple: true);
     }
 
     /// <summary>เลือก archive (.zip/.rar) ได้หลายไฟล์ — ใช้ */* แล้วให้ผู้เรียกตรวจนามสกุลเอง</summary>
@@ -73,10 +89,10 @@ internal static class FilePickerTool
             return Task.FromResult<List<string>>(null);
         }
 
-        return StartMultiPick(["*/*"]);
+        return StartPick(["*/*"], allowMultiple: true);
     }
 
-    static Task<List<string>> StartMultiPick(string[] mimeTypes)
+    static Task<List<string>> StartPick(string[] mimeTypes, bool allowMultiple)
     {
         var activity = Launcher.UI.LauncherActivity.Instance;
         if (activity is null)
@@ -94,7 +110,7 @@ internal static class FilePickerTool
             stale.TrySetResult(null);
         }
 
-        InstallDebug.Log($"pick: start picker ({string.Join(",", mimeTypes)})");
+        InstallDebug.Log($"pick: start picker ({string.Join(",", mimeTypes)}, multi={allowMultiple})");
         _pending = new TaskCompletionSource<List<string>>();
 
         var intent = new Intent(Intent.ActionOpenDocument);
@@ -109,7 +125,8 @@ internal static class FilePickerTool
             intent.SetType("*/*");
             intent.PutExtra(Intent.ExtraMimeTypes, mimeTypes);
         }
-        intent.PutExtra(Intent.ExtraAllowMultiple, true);
+        if (allowMultiple)
+            intent.PutExtra(Intent.ExtraAllowMultiple, true);
         try
         {
             activity.StartActivityForResult(intent, RequestCode);
@@ -235,18 +252,49 @@ internal static class FilePickerTool
         return false;
     }
 
-    /// <summary>คัดลอก content uri (SAF) เป็นไฟล์จริงใน cache ให้ ZipFile อ่านได้</summary>
-    static string CopyToCache(Context context, Android.Net.Uri uri)
+    /// <summary>คัดลอก content uri (SAF / FileProvider) เป็นไฟล์จริงใน cache ให้ ZipFile/SharpCompress อ่านได้</summary>
+    internal static string CopyUriToCache(Context context, Android.Net.Uri uri)
     {
-        var name = GetDisplayName(context, uri);
+        var name = SanitizeFileName(GetDisplayName(context, uri));
         var dir = Path.Combine(context.CacheDir.AbsolutePath, "zip_pick");
         Directory.CreateDirectory(dir);
 
         var path = Path.Combine(dir, name);
-        using var input = context.ContentResolver.OpenInputStream(uri);
+        using var input = context.ContentResolver.OpenInputStream(uri)
+            ?? throw new IOException($"ContentResolver returned null stream for URI: {uri}");
         using var output = File.Create(path);
         input.CopyTo(output);
         return path;
+    }
+
+    static string CopyToCache(Context context, Android.Net.Uri uri)
+        => CopyUriToCache(context, uri);
+
+    static string SanitizeFileName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return "picked.zip";
+
+        var normalized = name.Replace('\\', '/');
+        int lastSlash = normalized.LastIndexOf('/');
+        if (lastSlash >= 0)
+            normalized = normalized.Substring(lastSlash + 1);
+        int lastColon = normalized.LastIndexOf(':');
+        if (lastColon >= 0)
+            normalized = normalized.Substring(lastColon + 1);
+
+        var invalid = Path.GetInvalidFileNameChars();
+        var sb = new System.Text.StringBuilder(normalized.Length);
+        foreach (char c in normalized.Trim())
+        {
+            if (Array.IndexOf(invalid, c) < 0 && c != '/' && c != '\\' && c != ':')
+                sb.Append(c);
+            else
+                sb.Append('_');
+        }
+
+        var result = sb.ToString().Trim('.');
+        return string.IsNullOrWhiteSpace(result) ? "picked.zip" : result;
     }
 
     static string GetDisplayName(Context context, Android.Net.Uri uri)

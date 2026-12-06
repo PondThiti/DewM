@@ -83,6 +83,10 @@ class SmapiInstallerRepository @Inject constructor(
         return patcherEngine.buildAndInstallMiniDewApk(cleanWorkspaceFirst)
     }
 
+    fun installBundledSmapiZip(): Flow<PatchProgress> {
+        return patcherEngine.installBundledSmapiZip()
+    }
+
     fun downloadSmapiApiZip(release: SmapiReleaseInfo): Flow<PatchProgress> {
         return patcherEngine.downloadSmapiApiZip(release)
     }

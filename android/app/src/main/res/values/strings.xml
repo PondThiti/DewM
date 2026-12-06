@@ -56,13 +56,14 @@
     <!-- MiniDew Mod Runner (SMAPI-Launcher-style .NET 9 Android Host) -->
     <string name="smapi_title">MiniDew Mod Runner</string>
     <string name="minidew_hero_subtitle">SMAPI-Launcher-Style Mod Runner • Made by NomeDesu</string>
-    <string name="minidew_hero_desc">Install MiniDew (Black &amp; Mint Chicken) right from DewM, download the SMAPI Android API (.zip) from the web, and run Stardew Valley with live mods directly from /DewM/Mods.</string>
+    <string name="minidew_hero_desc">Install MiniDew (Black &amp; Mint Chicken) right from DewM — includes built-in SMAPI 4.5.2.1 (SDV 1.6.15.3 / Android 11+) that auto-installs on first launch and runs live mods directly from /DewM/Mods.</string>
     <string name="minidew_compat_title">Universal Device &amp; 16KB APK Health</string>
     <string name="minidew_compat_all_ok">Passed all 16KB ELF, 16KB ZIP, and HyperOS/Android 14–16 compatibility checks.</string>
-    <string name="minidew_builder_desc">Step 1: Install the standalone .NET 9 Android MiniDew Mod Runner APK (16KB-aligned, Black &amp; Mint Chicken). Also exports a copy to DewM/Builds/MiniDew-v2.2.0.apk.</string>
-    <string name="smapi_api_web_title">Step 2: SMAPI API (.zip from Web)</string>
-    <string name="smapi_api_web_desc">MiniDew loads the official SMAPI Android API (.zip from NRTnarathip/SMAPI-Android-1.6) to run mods live in-game. Download from web below or pick a downloaded .zip to send directly to MiniDew.</string>
-    <string name="smapi_api_download_send">Download SMAPI API &amp; Send to MiniDew</string>
+    <string name="minidew_builder_desc">Step 1: Install the standalone .NET 9 Android MiniDew Mod Runner APK (includes built-in SMAPI 4.5.2.1 for SDV 1.6.15.3, Black &amp; Mint Chicken). Also exports a copy to DewM/Builds/MiniDew-v2.3.0.apk.</string>
+    <string name="smapi_api_web_title">Step 2: SMAPI 4.5.2.1 Built-in (Offline) / Web</string>
+    <string name="smapi_api_web_desc">SMAPI 4.5.2.1 (for Stardew Valley 1.6.15.3 &amp; Android 11+) is already bundled inside both DewM and MiniDew. Tap below to export &amp; send it offline anytime, or download future releases from the web.</string>
+    <string name="smapi_api_install_bundled">Install Built-in SMAPI 4.5.2.1 (Offline)</string>
+    <string name="smapi_api_download_send">Download Web SMAPI &amp; Send to MiniDew</string>
     <string name="smapi_api_open_web">Open SMAPI Web Releases</string>
     <string name="smapi_api_open_web_short">Web Releases</string>
     <string name="smapi_api_pick_zip">Pick SMAPI .zip</string>

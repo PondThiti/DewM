@@ -181,6 +181,22 @@ class SmapiInstallerViewModel @Inject constructor(
         _uiState.update { it.copy(selectedSmapiRelease = release) }
     }
 
+    fun installBundledSmapiAndSendToMiniDew() {
+        patchJob?.cancel()
+        patchJob = viewModelScope.launch {
+            repository.installBundledSmapiZip().collect { progress ->
+                _uiState.update { it.copy(patchProgress = progress) }
+                if (progress.stage == PatchStage.COMPLETED && !progress.outputApkPath.isNullOrBlank()) {
+                    val stagedZips = directStorageHelper.listStagedSmapiZips().map { it.absolutePath }
+                    _uiState.update { it.copy(stagedSmapiZipPaths = stagedZips) }
+                    buildSendSmapiZipToMiniDewIntent(progress.outputApkPath)?.let { intent ->
+                        _confirmInstallIntent.tryEmit(intent)
+                    }
+                }
+            }
+        }
+    }
+
     fun downloadSmapiApiAndSendToMiniDew() {
         val release = _uiState.value.selectedSmapiRelease ?: return
         patchJob?.cancel()
@@ -216,9 +232,7 @@ class SmapiInstallerViewModel @Inject constructor(
 
     fun buildSendSmapiZipToMiniDewIntent(zipPath: String): Intent? {
         val pkg = _uiState.value.gameStatus.smapiPackageName ?: AppConstants.MINIDEW_PACKAGE
-        val intent = apkInstallerHelper.buildLaunchAppIntent(pkg) ?: return null
-        intent.putExtra(AppConstants.MINIDEW_EXTRA_SMAPI_ZIP_PATH, zipPath)
-        return intent
+        return apkInstallerHelper.buildSendSmapiZipIntent(pkg, java.io.File(zipPath))
     }
 
     fun buildOpenSmapiWebUrlIntent(url: String = AppConstants.SMAPI_API_RELEASES_URL): Intent {

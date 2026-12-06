@@ -4,6 +4,7 @@ using Android.Graphics.Drawables;
 using Android.Util;
 using Android.Views;
 using Android.Widget;
+using Google.Android.Material.Dialog;
 using Launcher.Tool;
 using Octokit;
 using System;
@@ -19,6 +20,7 @@ public class SMAPIInfoCard : InfoCard
     enum UpdateState { Idle, Checking, CanUpdate, Latest }
 
     readonly TextView _currentVersion;
+    readonly TextView _bundledVersion;
     readonly TextView _gitLatestVersion;
     readonly TextView _buildCode;
     readonly TextView _buildDate;
@@ -26,6 +28,7 @@ public class SMAPIInfoCard : InfoCard
     readonly TextView _status;
     readonly TextView _newVersionBadge;
     readonly Button _installButton;
+    readonly Button _installBundledButton;
     readonly Button _importDewMButton;
     readonly Button _uninstallButton;
     readonly Button _updateButton;
@@ -46,6 +49,7 @@ public class SMAPIInfoCard : InfoCard
         AddDivider();
 
         _currentVersion = AddRow("Installed API");
+        _bundledVersion = AddRow("Built-in API");
         _gitLatestVersion = AddRow("Latest Web Release");
         _buildCode = AddRow("Build Code");
         _buildDate = AddRow("Build Date");
@@ -69,11 +73,24 @@ public class SMAPIInfoCard : InfoCard
             RightMargin = UI.Dp(Context, 8)
         });
 
-        _updateButton = CreateActionButton("Web API", OnClickCheckUpdate, primary: false);
+        _updateButton = CreateActionButton("Built-in / Web", OnClickCheckUpdate, primary: false);
         actions.AddView(_updateButton, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
 
         Content.AddView(actions);
+
+        // 1-tap offline install/upgrade for the SMAPI 4.5.2.1 zip bundled inside MiniDew
+        _installBundledButton = CreateActionButton(
+            $"Install Built-in SMAPI {SMAPIInstaller.BundledSmapiDisplayVersion}",
+            OnClickInstallBundled,
+            primary: true);
+        var bundledParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
+        {
+            TopMargin = UI.Dp(Context, 10)
+        };
+        _installBundledButton.Visibility = ViewStates.Gone;
+        Content.AddView(_installBundledButton, bundledParams);
 
         // Quick 1-tap import when DewM downloaded a SMAPI zip into /storage/emulated/0/DewM/SMAPI/
         _importDewMButton = CreateActionButton("Install SMAPI from DewM", OnClickImportFromDewM, primary: true);
@@ -91,19 +108,40 @@ public class SMAPIInfoCard : InfoCard
     public void Refresh()
     {
         var installed = SMAPIInstaller.IsInstalled;
+        var currentVer = SMAPIInstaller.GetCurrentVersion();
         var buildCode = SMAPIInstaller.GetBuildCode();
+        var hasBundled = SMAPIInstaller.HasBundledSmapiAsset(Context);
 
-        _currentVersion.Text = installed ? SMAPIInstaller.GetCurrentVersion().ToString() : "Not Installed";
+        _currentVersion.Text = installed ? currentVer.ToString() : "Not Installed";
+        _bundledVersion.Text = hasBundled
+            ? $"{SMAPIInstaller.BundledSmapiDisplayVersion} (SDV {SMAPIInstaller.BundledSmapiGameTarget})"
+            : "None";
         _gitLatestVersion.Text = "-";
         _buildCode.Text = buildCode > 0 ? buildCode.ToString() : "-";
         _buildDate.Text = buildCode > 0 ? FormatBuildDate(buildCode) : "-";
         SetStatus(_status, installed, "Installed", "Missing");
 
+        if (hasBundled && (!installed || currentVer < SMAPIInstaller.BundledSmapiVersion))
+        {
+            _installBundledButton.Text = !installed
+                ? $"Install Built-in SMAPI {SMAPIInstaller.BundledSmapiDisplayVersion} (Offline)"
+                : $"Upgrade to Built-in SMAPI {SMAPIInstaller.BundledSmapiDisplayVersion}";
+            _installBundledButton.Visibility = ViewStates.Visible;
+        }
+        else
+        {
+            _installBundledButton.Visibility = ViewStates.Gone;
+        }
+
         _stagedZipPath = Launcher.Tool.DewMBridge.FindLatestStagedSmapiZip();
         if (_stagedZipPath != null)
         {
-            _stagedDewMRow.Text = System.IO.Path.GetFileName(_stagedZipPath);
-            _importDewMButton.Visibility = ViewStates.Visible;
+            var stagedName = System.IO.Path.GetFileName(_stagedZipPath);
+            _stagedDewMRow.Text = stagedName;
+            bool isSameAsInstalledBundled = installed
+                && currentVer >= SMAPIInstaller.BundledSmapiVersion
+                && stagedName.Equals(SMAPIInstaller.BundledSmapiFileName, StringComparison.OrdinalIgnoreCase);
+            _importDewMButton.Visibility = isSameAsInstalledBundled ? ViewStates.Gone : ViewStates.Visible;
         }
         else
         {
@@ -121,6 +159,20 @@ public class SMAPIInfoCard : InfoCard
         UpdateCheckVisibility();
         if (Connectivity.NetworkAccess == NetworkAccess.Internet)
             OnClickCheckUpdate(null, null);
+    }
+
+    void OnClickInstallBundled(object sender, EventArgs e)
+    {
+        SMAPIInstaller.OnInstalledSMAPI = Refresh;
+        if (SMAPIInstaller.TryInstallBundledSmapi(Context, out var error))
+        {
+            Toast.MakeText(Context, $"Installed built-in SMAPI v{SMAPIInstaller.GetCurrentVersion()}!", ToastLength.Short)?.Show();
+            Refresh();
+        }
+        else
+        {
+            DialogTool.Show("Built-in SMAPI Error", error ?? "Failed to install built-in SMAPI.");
+        }
     }
 
     void OnClickImportFromDewM(object sender, EventArgs e)
@@ -147,11 +199,12 @@ public class SMAPIInfoCard : InfoCard
         UpdateCheckVisibility();
     }
 
-    /// <summary>ไม่มีเน็ต (wifi/mobile ปิด) = ไม่ต้องแสดงปุ่ม Check Update</summary>
+    /// <summary>แสดงปุ่ม Built-in / Web เสมอเพื่อให้ติดตั้ง SMAPI ในตัวแบบออฟไลน์ได้ทุกเมื่อ</summary>
     void UpdateCheckVisibility()
     {
         bool online = Connectivity.NetworkAccess == NetworkAccess.Internet;
-        _updateButton.Visibility = online ? ViewStates.Visible : ViewStates.Gone;
+        bool hasBundled = SMAPIInstaller.HasBundledSmapiAsset(Context);
+        _updateButton.Visibility = (online || hasBundled) ? ViewStates.Visible : ViewStates.Gone;
 
         if (!online)
         {
@@ -162,9 +215,10 @@ public class SMAPIInfoCard : InfoCard
 
     async void OnClickCheckUpdate(object sender, EventArgs e)
     {
-        if (_updateState == UpdateState.CanUpdate)
+        // When user explicitly taps the Web API / Download button, show download options dialog
+        if (sender != null && _updateState != UpdateState.Checking)
         {
-            OpenUpdateLink();
+            ShowWebDownloadOptions();
             return;
         }
 
@@ -189,8 +243,45 @@ public class SMAPIInfoCard : InfoCard
         {
             Console.WriteLine("Check SMAPI update failed: " + ex);
             SetUpdateState(UpdateState.Idle);
-            Toast.MakeText(Context, "Failed to check update", ToastLength.Short)?.Show();
+            if (sender != null)
+                ShowWebDownloadOptions();
         }
+    }
+
+    void ShowWebDownloadOptions()
+    {
+        var items = new[]
+        {
+            $"Install Built-in SMAPI {SMAPIInstaller.BundledSmapiDisplayVersion} (Offline, SDV {SMAPIInstaller.BundledSmapiGameTarget})",
+            "Auto Download & Install (GitHub .zip)",
+            "Open Nexus Mods (SMAPI Android)",
+            "Open GitHub Releases (Browser)"
+        };
+
+        new MaterialAlertDialogBuilder(ActivityTool.CurrentActivity ?? Context)
+            .SetTitle("SMAPI API for Android")
+            .SetItems(items, (s, args) =>
+            {
+                switch (args.Which)
+                {
+                    case 0:
+                        OnClickInstallBundled(this, EventArgs.Empty);
+                        break;
+                    case 1:
+                        SMAPIInstaller.OnInstalledSMAPI = Refresh;
+                        if (LauncherActivity.Instance != null)
+                            SMAPIInstaller.DownloadAndInstallLatestFromGitHub(LauncherActivity.Instance);
+                        break;
+                    case 2:
+                        OpenUrl(SMAPIInstaller.NexusModsUrl);
+                        break;
+                    case 3:
+                        OpenUrl(GithubReleasesUrl);
+                        break;
+                }
+            })
+            .SetNegativeButton("Cancel", (s, args) => { })
+            .Show();
     }
 
     void SetUpdateState(UpdateState state)
@@ -208,18 +299,17 @@ public class SMAPIInfoCard : InfoCard
                 enabled = false;
                 break;
             case UpdateState.CanUpdate:
-                text = $"Download";
+                text = "Download";
                 backgroundHex = LauncherTheme.UpdateButtonHex;
                 textHex = LauncherTheme.TextOnPrimaryHex;
                 break;
             case UpdateState.Latest:
-                text = "Latest";
+                text = "Built-in / Web";
                 backgroundHex = LauncherTheme.SurfaceVariantHex;
-                textHex = LauncherTheme.TextSecondaryHex;
-                enabled = false;
+                textHex = LauncherTheme.TextPrimaryHex;
                 break;
             default:
-                text = "Check Update";
+                text = "Built-in / Web";
                 backgroundHex = LauncherTheme.SurfaceVariantHex;
                 textHex = LauncherTheme.TextPrimaryHex;
                 break;
@@ -236,12 +326,12 @@ public class SMAPIInfoCard : InfoCard
             Context, backgroundHex, LauncherTheme.ChipRadiusDp);
     }
 
-    void OpenUpdateLink()
+    void OpenUrl(string url)
     {
         try
         {
             Context.StartActivity(new Intent(
-                Intent.ActionView, Android.Net.Uri.Parse(GithubReleasesUrl)));
+                Intent.ActionView, Android.Net.Uri.Parse(url)));
         }
         catch (Exception)
         {
@@ -251,7 +341,7 @@ public class SMAPIInfoCard : InfoCard
 
     void OnClickUninstall(object sender, EventArgs e)
     {
-        SMAPIInstaller.UninstallSMAPI();
+        SMAPIInstaller.UninstallSMAPI(Context);
         Refresh();
     }
 

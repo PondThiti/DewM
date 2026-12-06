@@ -121,7 +121,7 @@ public class HomePage : LinearLayout
 
         var sub = new TextView(context)
         {
-            Text = "Stardew Valley Mod Runner by NomeDesu\nManage mods & download SMAPI API via DewM"
+            Text = "Stardew Valley Mod Runner by NomeDesu\nBuilt-in SMAPI 4.5.2.1 (SDV 1.6.15.3) • /DewM/Mods"
         };
         sub.SetTextSize(ComplexUnitType.Sp, 12.5f);
         sub.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));

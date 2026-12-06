@@ -8,14 +8,19 @@ object AppConstants {
     // MiniDew — Standalone .NET 9 Android Mod Runner APK (SMAPI-Launcher-style, by NomeDesu)
     const val MINIDEW_APP_NAME = "MiniDew"
     const val MINIDEW_PACKAGE = "com.nomedesu.minidew"
-    const val MINIDEW_VERSION_NAME = "2.2.0"
-    const val MINIDEW_ENGINE_VERSION = "2.2.0"
+    const val MINIDEW_VERSION_NAME = "2.3.0"
+    const val MINIDEW_ENGINE_VERSION = "2.3.0"
     const val MINIDEW_BASE_APK_ASSET = "minidew/minidew-base.apk"
     const val MINIDEW_RUNTIME_ASSET_DIR = "minidew/runtime"
     const val MINIDEW_LOG_FILENAME = "MiniDew-latest.txt"
     const val MINIDEW_EXTRA_SMAPI_ZIP_PATH = "com.nomedesu.minidew.EXTRA_SMAPI_ZIP_PATH"
+    const val MINIDEW_EXTRA_SMAPI_ZIP_URI = "com.nomedesu.minidew.EXTRA_SMAPI_ZIP_URI"
 
-    // SMAPI Android API (downloaded from web / GitHub and loaded by MiniDew)
+    // SMAPI Android API (built-in 4.5.2.1 for SDV 1.6.15.3 + optional web releases)
+    const val BUNDLED_SMAPI_ASSET = "smapi/SMAPI-Android-4.5.2.1-(1796557080).zip"
+    const val BUNDLED_SMAPI_FILENAME = "SMAPI-Android-4.5.2.1-(1796557080).zip"
+    const val BUNDLED_SMAPI_VERSION = "4.5.2.1"
+    const val BUNDLED_SMAPI_GAME_TARGET = "1.6.15.3"
     const val SMAPI_API_GITHUB_OWNER = "NRTnarathip"
     const val SMAPI_API_GITHUB_REPO = "SMAPI-Android-1.6"
     const val SMAPI_API_RELEASES_URL = "https://github.com/NRTnarathip/SMAPI-Android-1.6/releases"

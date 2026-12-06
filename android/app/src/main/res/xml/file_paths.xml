@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="smapi_cache" path="smapi/" />
+    <cache-path name="minidew_cache" path="minidew/" />
     <files-path name="smapi_files" path="smapi/" />
     <files-path name="backups" path="backups/" />
+    <external-path name="dewm_shared" path="DewM/" />
 </paths>

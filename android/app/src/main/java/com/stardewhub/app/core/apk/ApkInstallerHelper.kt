@@ -1,12 +1,14 @@
 package com.stardewhub.app.core.apk
 
 import android.app.PendingIntent
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.core.content.FileProvider
 import com.stardewhub.app.core.common.AppConstants
 import com.stardewhub.app.receiver.InstallResultReceiver
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -52,6 +54,26 @@ class ApkInstallerHelper @Inject constructor(
     fun buildLaunchAppIntent(packageName: String): Intent? {
         return context.packageManager.getLaunchIntentForPackage(packageName)
             ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    /**
+     * Launches MiniDew with both a FileProvider content:// URI (works even when MiniDew does not yet
+     * have All Files Access or when the zip is in DewM's cache) and the legacy file path extra.
+     */
+    fun buildSendSmapiZipIntent(packageName: String, zipFile: File): Intent? {
+        val intent = buildLaunchAppIntent(packageName) ?: return null
+        intent.putExtra(AppConstants.MINIDEW_EXTRA_SMAPI_ZIP_PATH, zipFile.absolutePath)
+        runCatching {
+            if (zipFile.exists()) {
+                val authority = "${context.packageName}.fileprovider"
+                val contentUri = FileProvider.getUriForFile(context, authority, zipFile)
+                intent.putExtra(AppConstants.MINIDEW_EXTRA_SMAPI_ZIP_URI, contentUri.toString())
+                intent.clipData = ClipData.newRawUri("smapi_zip", contentUri)
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                context.grantUriPermission(packageName, contentUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        }
+        return intent
     }
 
     /**
