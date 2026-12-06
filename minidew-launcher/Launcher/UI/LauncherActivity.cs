@@ -474,6 +474,12 @@ public class LauncherActivity : AppCompatActivity
             SelectNavItem(itemId);
     }
 
+    public void RefreshModsAndHome()
+    {
+        _homePage?.RefreshAll();
+        _modPage?.Refresh();
+    }
+
     /// <summary>ชื่อม็อดที่ติดตั้งอยู่ (ให้หน้า Log เอาไป highlight)</summary>
     public IReadOnlyList<string> InstalledModNames => _modPage.GetModNames();
 

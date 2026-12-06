@@ -56,13 +56,23 @@
     <!-- MiniDew Mod Runner (SMAPI-Launcher-style .NET 9 Android Host) -->
     <string name="smapi_title">MiniDew Mod Runner</string>
     <string name="minidew_hero_subtitle">SMAPI-Launcher-Style Mod Runner • Made by NomeDesu</string>
-    <string name="minidew_hero_desc">Install MiniDew (Black &amp; Mint Chicken) right from DewM — includes built-in SMAPI 4.5.2.1 (SDV 1.6.15.3 / Android 11+) that auto-installs on first launch and runs live mods directly from /DewM/Mods.</string>
+    <string name="minidew_hero_desc">Install MiniDew (Black &amp; Mint Chicken) right from DewM — includes built-in SMAPI 4.5.2.1 (SDV 1.6.15.3 / Android 11+) and built-in Thai Mod Pack (Content Patcher + Thai Font Adjuster + Stardew Valley - THAI) ready to install offline.</string>
     <string name="minidew_compat_title">Universal Device &amp; 16KB APK Health</string>
     <string name="minidew_compat_all_ok">Passed all 16KB ELF, 16KB ZIP, and HyperOS/Android 14–16 compatibility checks.</string>
-    <string name="minidew_builder_desc">Step 1: Install the standalone .NET 9 Android MiniDew Mod Runner APK (includes built-in SMAPI 4.5.2.1 for SDV 1.6.15.3, Black &amp; Mint Chicken). Also exports a copy to DewM/Builds/MiniDew-v2.3.0.apk.</string>
+    <string name="minidew_builder_desc">Step 1: Install the standalone .NET 9 Android MiniDew Mod Runner APK (includes built-in SMAPI 4.5.2.1 + Thai Mod Pack, Black &amp; Mint Chicken). Also exports a copy to DewM/Builds/MiniDew-v2.4.0.apk.</string>
     <string name="smapi_api_web_title">Step 2: SMAPI 4.5.2.1 Built-in (Offline) / Web</string>
     <string name="smapi_api_web_desc">SMAPI 4.5.2.1 (for Stardew Valley 1.6.15.3 &amp; Android 11+) is already bundled inside both DewM and MiniDew. Tap below to export &amp; send it offline anytime, or download future releases from the web.</string>
     <string name="smapi_api_install_bundled">Install Built-in SMAPI 4.5.2.1 (Offline)</string>
+    <string name="thai_pack_step_title">Step 3: Built-in Thai Mod Pack (Offline)</string>
+    <string name="thai_pack_title">Built-in Thai Mod Pack (Offline)</string>
+    <string name="thai_pack_desc">Includes Content Patcher 2.8.1 + Thai Font Adjuster 1.0.2 + Stardew Valley - THAI 2.5.3 bundled right inside DewM &amp; MiniDew — 1-tap offline install into /DewM/Mods.</string>
+    <string name="thai_pack_mods_list">Content Patcher 2.8.1 • Thai Font Adjuster 1.0.2 • Stardew Valley - THAI 2.5.3</string>
+    <string name="thai_pack_in_game_tip">Tip: Inside Stardew Valley, tap the Language icon (speech bubble) and select ภาษาไทย.</string>
+    <string name="thai_pack_install_btn">Install Thai Mod Pack (3 Mods • Offline)</string>
+    <string name="thai_pack_installing">Installing Thai Mod Pack…</string>
+    <string name="thai_pack_reinstall_btn">Reinstall / Repair Thai Pack</string>
+    <string name="thai_pack_enable_all_btn">Enable All Thai Mods (3/3)</string>
+    <string name="thai_pack_grant_storage_hint">Grant All Files Access to install into /DewM/Mods from DewM (or install directly inside MiniDew offline).</string>
     <string name="smapi_api_download_send">Download Web SMAPI &amp; Send to MiniDew</string>
     <string name="smapi_api_open_web">Open SMAPI Web Releases</string>
     <string name="smapi_api_open_web_short">Web Releases</string>

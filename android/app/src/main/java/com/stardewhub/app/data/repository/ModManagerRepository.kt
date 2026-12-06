@@ -2,7 +2,9 @@ package com.stardewhub.app.data.repository
 
 import android.net.Uri
 import com.stardewhub.app.core.apk.GameDetector
+import com.stardewhub.app.core.common.AppConstants
 import com.stardewhub.app.core.common.SemVer
+import java.io.File
 import com.stardewhub.app.core.preferences.AppPreferences
 import com.stardewhub.app.core.preferences.ModStorageMode
 import com.stardewhub.app.core.storage.DirectModStorageHelper
@@ -31,6 +33,23 @@ data class ActiveModsStorageInfo(
     val displayPath: String,
     val hasDirectPermission: Boolean,
     val hasSafPermission: Boolean
+)
+
+data class ThaiModPackStatus(
+    val totalCount: Int = AppConstants.BUNDLED_THAI_MOD_PACK.size,
+    val installedCount: Int = 0,
+    val enabledCount: Int = 0,
+    val disabledCount: Int = 0,
+    val missingNames: List<String> = AppConstants.BUNDLED_THAI_MOD_PACK.map { it.displayName }
+) {
+    val allInstalled: Boolean get() = installedCount == totalCount
+    val allReady: Boolean get() = enabledCount == totalCount
+}
+
+data class ThaiModPackInstallSummary(
+    val installedModCount: Int,
+    val extractedFiles: Int,
+    val targetDisplayPath: String
 )
 
 @Singleton
@@ -124,6 +143,110 @@ class ModManagerRepository @Inject constructor(
                 }
             }
         }
+    }
+
+    fun inspectThaiModPackStatus(installedMods: List<InstalledMod>): ThaiModPackStatus {
+        val byId = HashMap<String, InstalledMod>()
+        for (mod in installedMods) {
+            val key = mod.uniqueId.lowercase()
+            val prev = byId[key]
+            if (prev == null || (!prev.isEnabled && mod.isEnabled)) {
+                byId[key] = mod
+            }
+        }
+
+        var installed = 0
+        var enabled = 0
+        var disabled = 0
+        val missing = mutableListOf<String>()
+        for (spec in AppConstants.BUNDLED_THAI_MOD_PACK) {
+            val hit = byId[spec.uniqueId.lowercase()]
+            if (hit != null) {
+                installed++
+                if (hit.isEnabled) enabled++ else disabled++
+            } else {
+                missing += spec.displayName
+            }
+        }
+        return ThaiModPackStatus(
+            totalCount = AppConstants.BUNDLED_THAI_MOD_PACK.size,
+            installedCount = installed,
+            enabledCount = enabled,
+            disabledCount = disabled,
+            missingNames = missing
+        )
+    }
+
+    suspend fun installBundledThaiModPack(): Result<ThaiModPackInstallSummary> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val settings = appPreferences.getCurrentSettings()
+                val packIds = AppConstants.BUNDLED_THAI_MOD_PACK.map { it.uniqueId.lowercase() }.toSet()
+
+                // Remove any disabled duplicate copies of the 3 bundled mods before extracting fresh enabled copies
+                runCatching {
+                    val existing = loadInstalledMods()
+                    for (mod in existing) {
+                        if (!mod.isEnabled && mod.uniqueId.lowercase() in packIds) {
+                            deleteMod(mod)
+                        }
+                    }
+                }
+
+                var totalExtractedFiles = 0
+                val targetDisplay: String
+
+                when (settings.modStorageMode) {
+                    ModStorageMode.DIRECT_SHARED -> {
+                        val targetDir = directStorageHelper.ensureDewMDirectories(settings.directModsRelativePath)
+                            ?: throw IllegalStateException("Please grant All Files Access for /storage/emulated/0/DewM/Mods first.")
+                        targetDisplay = targetDir.absolutePath
+                        for (spec in AppConstants.BUNDLED_THAI_MOD_PACK) {
+                            File(targetDir, ".${spec.expectedFolderName}").takeIf { it.exists() }?.deleteRecursively()
+                            File(targetDir, spec.expectedFolderName).takeIf { it.isFile }?.delete()
+                            val res = zipExtractor.extractAssetZipToDirectory(
+                                assetPath = spec.assetPath,
+                                targetDir = targetDir,
+                                fallbackFolderName = spec.expectedFolderName
+                            )
+                            totalExtractedFiles += res.extractedFiles
+                        }
+                    }
+
+                    ModStorageMode.CUSTOM_SAF -> {
+                        val modsUri = settings.modsTreeUri
+                            ?: throw IllegalStateException("SAF Mods folder is not configured.")
+                        targetDisplay = modsUri
+                        for (spec in AppConstants.BUNDLED_THAI_MOD_PACK) {
+                            val res = zipExtractor.extractAssetZipToSafTree(
+                                assetPath = spec.assetPath,
+                                targetTreeUriString = modsUri
+                            )
+                            totalExtractedFiles += res.extractedFiles
+                        }
+                    }
+                }
+
+                ThaiModPackInstallSummary(
+                    installedModCount = AppConstants.BUNDLED_THAI_MOD_PACK.size,
+                    extractedFiles = totalExtractedFiles,
+                    targetDisplayPath = targetDisplay
+                )
+            }
+        }
+
+    suspend fun enableAllInstalledThaiMods(): Int {
+        val packIds = AppConstants.BUNDLED_THAI_MOD_PACK.map { it.uniqueId.lowercase() }.toSet()
+        val mods = loadInstalledMods()
+        var enabledCount = 0
+        for (mod in mods) {
+            if (!mod.isEnabled && mod.uniqueId.lowercase() in packIds) {
+                if (toggleModEnabled(mod, true)) {
+                    enabledCount++
+                }
+            }
+        }
+        return enabledCount
     }
 
     suspend fun checkUpdatesForMods(mods: List<InstalledMod>): Result<Map<String, ModUpdateInfo>> =

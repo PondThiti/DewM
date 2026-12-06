@@ -8,8 +8,8 @@ object AppConstants {
     // MiniDew — Standalone .NET 9 Android Mod Runner APK (SMAPI-Launcher-style, by NomeDesu)
     const val MINIDEW_APP_NAME = "MiniDew"
     const val MINIDEW_PACKAGE = "com.nomedesu.minidew"
-    const val MINIDEW_VERSION_NAME = "2.3.0"
-    const val MINIDEW_ENGINE_VERSION = "2.3.0"
+    const val MINIDEW_VERSION_NAME = "2.4.0"
+    const val MINIDEW_ENGINE_VERSION = "2.4.0"
     const val MINIDEW_BASE_APK_ASSET = "minidew/minidew-base.apk"
     const val MINIDEW_RUNTIME_ASSET_DIR = "minidew/runtime"
     const val MINIDEW_LOG_FILENAME = "MiniDew-latest.txt"
@@ -25,6 +25,43 @@ object AppConstants {
     const val SMAPI_API_GITHUB_REPO = "SMAPI-Android-1.6"
     const val SMAPI_API_RELEASES_URL = "https://github.com/NRTnarathip/SMAPI-Android-1.6/releases"
     const val SMAPI_API_NEXUS_URL = "https://www.nexusmods.com/stardewvalley/mods/44436"
+
+    // Built-in Offline Thai Mod Pack (Content Patcher 2.8.1 + Thai Font Adjuster 1.0.2 + Stardew Valley - THAI 2.5.3)
+    data class BundledModAsset(
+        val displayName: String,
+        val uniqueId: String,
+        val version: String,
+        val expectedFolderName: String,
+        val assetPath: String,
+        val zipFileName: String
+    )
+
+    val BUNDLED_THAI_MOD_PACK: List<BundledModAsset> = listOf(
+        BundledModAsset(
+            displayName = "Content Patcher",
+            uniqueId = "Pathoschild.ContentPatcher",
+            version = "2.8.1",
+            expectedFolderName = "ContentPatcher",
+            assetPath = "mods/thai/Content Patcher 2.8.1-1915-2-8-1-1761499050.zip",
+            zipFileName = "Content Patcher 2.8.1-1915-2-8-1-1761499050.zip"
+        ),
+        BundledModAsset(
+            displayName = "Thai Font Adjuster",
+            uniqueId = "ELL.ThaiFontAdjuster",
+            version = "1.0.2",
+            expectedFolderName = "ThaiFontAdjuster",
+            assetPath = "mods/thai/Thai Font Adjuster-9586-1-0-2-1732461284.zip",
+            zipFileName = "Thai Font Adjuster-9586-1-0-2-1732461284.zip"
+        ),
+        BundledModAsset(
+            displayName = "Stardew Valley - THAI",
+            uniqueId = "ELL.StardewValleyTHAI",
+            version = "2.5.3",
+            expectedFolderName = "Stardew Valley - THAI",
+            assetPath = "mods/thai/Stardew Valley - THAI-7052-2-5-3-1734858986.zip",
+            zipFileName = "Stardew Valley - THAI-7052-2-5-3-1734858986.zip"
+        )
+    )
 
     const val STARDEW_PACKAGE = "com.chucklefish.stardewvalley"
     val STARDEW_KNOWN_PACKAGES = listOf(

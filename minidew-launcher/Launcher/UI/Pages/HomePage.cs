@@ -21,6 +21,7 @@ public class HomePage : LinearLayout
 
     readonly GameInfoCard _gameCard;
     readonly SMAPIInfoCard _smapiCard;
+    readonly ThaiModPackCard _thaiModCard;
     readonly CardView _storageBanner;
     readonly PrimaryActionButton _playGameButton;
 
@@ -60,11 +61,13 @@ public class HomePage : LinearLayout
         _storageBanner = CreateStorageBanner(context);
         body.AddView(_storageBanner, cardLayoutParams);
 
-        // 3. Game & SMAPI API cards
+        // 3. Game, SMAPI API & Built-in Thai Mod Pack cards
         _gameCard = new GameInfoCard(context);
         _smapiCard = new SMAPIInfoCard(context);
+        _thaiModCard = new ThaiModPackCard(context);
         body.AddView(_gameCard, cardLayoutParams);
         body.AddView(_smapiCard, cardLayoutParams);
+        body.AddView(_thaiModCard, cardLayoutParams);
 
         // 4. Primary Play Modded Game button
         _playGameButton = CreatePrimaryButton(context, GetPlayGameButtonText());
@@ -84,6 +87,7 @@ public class HomePage : LinearLayout
             : ViewStates.Visible;
         _gameCard.Refresh();
         _smapiCard.Refresh();
+        _thaiModCard.Refresh();
         _playGameButton.Text = GetPlayGameButtonText();
     }
 
@@ -121,7 +125,7 @@ public class HomePage : LinearLayout
 
         var sub = new TextView(context)
         {
-            Text = "Stardew Valley Mod Runner by NomeDesu\nBuilt-in SMAPI 4.5.2.1 (SDV 1.6.15.3) • /DewM/Mods"
+            Text = "Stardew Valley Mod Runner by NomeDesu\nBuilt-in SMAPI 4.5.2.1 + Thai Mod Pack • /DewM/Mods"
         };
         sub.SetTextSize(ComplexUnitType.Sp, 12.5f);
         sub.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));

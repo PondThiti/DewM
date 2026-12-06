@@ -32,11 +32,13 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -54,9 +56,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -229,6 +233,124 @@ fun ModManagerScreen(
                 }
                 TextButton(onClick = { showFolderDialog = true }) {
                     Text(stringResource(R.string.manager_change_folder))
+                }
+            }
+        }
+
+        // Built-in Offline Thai Mod Pack Card (Content Patcher 2.8.1 + Thai Font Adjuster 1.0.2 + Stardew Valley - THAI 2.5.3)
+        run {
+            val pack = state.thaiPackStatus
+            val badgeText = when {
+                pack.allReady -> "READY ${pack.enabledCount}/${pack.totalCount}"
+                pack.allInstalled && pack.disabledCount > 0 -> "DISABLED (${pack.disabledCount})"
+                pack.installedCount > 0 -> "${pack.installedCount}/${pack.totalCount}"
+                else -> "OFFLINE 3 MODS"
+            }
+            val badgeSeverity = when {
+                pack.allReady -> CheckSeverity.OK
+                pack.installedCount > 0 -> CheckSeverity.WARNING
+                else -> CheckSeverity.WARNING
+            }
+            StardewCard(containerColor = MaterialTheme.colorScheme.secondaryContainer) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Translate,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.thai_pack_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    StatusPill(text = badgeText, severity = badgeSeverity)
+                }
+
+                Text(
+                    text = stringResource(R.string.thai_pack_mods_list),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Text(
+                    text = stringResource(R.string.thai_pack_in_game_tip),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                if (pack.allReady) {
+                    OutlinedButton(
+                        onClick = { viewModel.installBundledThaiModPack() },
+                        enabled = !state.isInstallingThaiPack && !state.isLoading,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (state.isInstallingThaiPack) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.thai_pack_installing))
+                        } else {
+                            Icon(Icons.Default.Translate, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.thai_pack_reinstall_btn))
+                        }
+                    }
+                } else if (pack.allInstalled && pack.disabledCount > 0) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = { viewModel.enableAllThaiMods() },
+                            enabled = !state.isInstallingThaiPack && !state.isLoading,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF0E1316),
+                                contentColor = Color(0xFF4FFFB0)
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(stringResource(R.string.thai_pack_enable_all_btn), fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedButton(
+                            onClick = { viewModel.installBundledThaiModPack() },
+                            enabled = !state.isInstallingThaiPack && !state.isLoading
+                        ) {
+                            Text(stringResource(R.string.smapi_repair))
+                        }
+                    }
+                } else {
+                    Button(
+                        onClick = { viewModel.installBundledThaiModPack() },
+                        enabled = !state.isInstallingThaiPack && !state.isLoading,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF0E1316),
+                            contentColor = Color(0xFF4FFFB0)
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (state.isInstallingThaiPack) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = Color(0xFF4FFFB0)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.thai_pack_installing), fontWeight = FontWeight.Bold)
+                        } else {
+                            Icon(Icons.Default.Translate, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.thai_pack_install_btn), fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
         }

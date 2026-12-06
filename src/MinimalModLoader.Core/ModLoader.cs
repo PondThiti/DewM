@@ -25,7 +25,7 @@ public sealed record ModLoadReport(
 /// </summary>
 public sealed class ModLoader : IDisposable
 {
-    public static readonly SemVer CurrentVersion = new(2, 3, 0);
+    public static readonly SemVer CurrentVersion = new(2, 4, 0);
 
     private readonly IMonitor _loaderMonitor;
     private readonly Func<string, IMonitor> _modMonitorFactory;

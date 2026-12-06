@@ -84,6 +84,17 @@ class ZipExtractor @Inject constructor(
         }
     }
 
+    suspend fun extractAssetZipToDirectory(
+        assetPath: String,
+        targetDir: File,
+        fallbackFolderName: String? = null,
+        onProgress: (Int) -> Unit = {}
+    ): ZipExtractResult = withContext(Dispatchers.IO) {
+        context.assets.open(assetPath).use { stream ->
+            extractStreamToDirectory(stream, targetDir, fallbackFolderName, onProgress)
+        }
+    }
+
     private fun extractStreamToDirectory(
         inputStream: InputStream,
         targetDir: File,
@@ -184,6 +195,16 @@ class ZipExtractor @Inject constructor(
             ?: throw IllegalStateException("Unable to open selected ZIP archive.")
         stream.use {
             extractStreamToSafTree(it, targetTreeUriString, onProgress)
+        }
+    }
+
+    suspend fun extractAssetZipToSafTree(
+        assetPath: String,
+        targetTreeUriString: String,
+        onProgress: (Int) -> Unit = {}
+    ): ZipExtractResult = withContext(Dispatchers.IO) {
+        context.assets.open(assetPath).use { stream ->
+            extractStreamToSafTree(stream, targetTreeUriString, onProgress)
         }
     }
 

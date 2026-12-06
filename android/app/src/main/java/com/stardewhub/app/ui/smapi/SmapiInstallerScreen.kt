@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -561,6 +562,130 @@ fun SmapiInstallerScreen(
                     if (state.patchProgress.stage == PatchStage.INSTALLING_APK) {
                         OutlinedButton(onClick = { viewModel.resetPatchProgress() }) {
                             Text(stringResource(R.string.action_cancel))
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3.5. STEP 3 — Built-in Offline Thai Mod Pack (Content Patcher + Thai Font Adjuster + Stardew Valley - THAI)
+        item {
+            val pack = state.thaiPackStatus
+            StardewCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SectionHeader(
+                        title = stringResource(R.string.thai_pack_step_title),
+                        icon = Icons.Default.Translate
+                    )
+                    StatusPill(
+                        text = when {
+                            pack.allReady -> "READY ${pack.enabledCount}/${pack.totalCount}"
+                            pack.allInstalled && pack.disabledCount > 0 -> "DISABLED"
+                            pack.installedCount > 0 -> "${pack.installedCount}/${pack.totalCount}"
+                            else -> "OFFLINE"
+                        },
+                        severity = if (pack.allReady) CheckSeverity.OK else CheckSeverity.WARNING
+                    )
+                }
+
+                Text(
+                    text = stringResource(R.string.thai_pack_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = stringResource(R.string.thai_pack_in_game_tip),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                state.thaiPackFeedback?.let { msg ->
+                    Text(
+                        text = msg,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (state.thaiPackError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                if (!state.hasModsStorageAccess) {
+                    Text(
+                        text = stringResource(R.string.thai_pack_grant_storage_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(
+                        onClick = { StoragePermissionManager.openSettings(context) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.manager_grant_direct_access))
+                    }
+                } else if (pack.allReady) {
+                    OutlinedButton(
+                        onClick = { viewModel.installBundledThaiModPack() },
+                        enabled = !state.isInstallingThaiPack && !isRunning,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (state.isInstallingThaiPack) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.thai_pack_installing))
+                        } else {
+                            Icon(Icons.Default.Translate, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.thai_pack_reinstall_btn))
+                        }
+                    }
+                } else if (pack.allInstalled && pack.disabledCount > 0) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = { viewModel.enableAllThaiMods() },
+                            enabled = !state.isInstallingThaiPack && !isRunning,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MiniDewObsidian,
+                                contentColor = MiniDewMint
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(stringResource(R.string.thai_pack_enable_all_btn), fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedButton(
+                            onClick = { viewModel.installBundledThaiModPack() },
+                            enabled = !state.isInstallingThaiPack && !isRunning
+                        ) {
+                            Text(stringResource(R.string.smapi_repair))
+                        }
+                    }
+                } else {
+                    Button(
+                        onClick = { viewModel.installBundledThaiModPack() },
+                        enabled = !state.isInstallingThaiPack && !isRunning,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MiniDewObsidian,
+                            contentColor = MiniDewMint
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (state.isInstallingThaiPack) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = MiniDewMint
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.thai_pack_installing), fontWeight = FontWeight.Bold)
+                        } else {
+                            Icon(Icons.Default.Translate, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.thai_pack_install_btn), fontWeight = FontWeight.Bold)
                         }
                     }
                 }

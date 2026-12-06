@@ -11,6 +11,7 @@ import com.stardewhub.app.core.storage.DirectModStorageHelper
 import com.stardewhub.app.core.storage.SafStorageHelper
 import com.stardewhub.app.core.storage.ShizukuHelper
 import com.stardewhub.app.data.repository.ModManagerRepository
+import com.stardewhub.app.data.repository.ThaiModPackStatus
 import com.stardewhub.app.domain.model.InstalledMod
 import com.stardewhub.app.domain.model.ModProfile
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,6 +33,8 @@ data class ModManagerUiState(
     val shizukuReady: Boolean = false,
     val isLoading: Boolean = false,
     val isCheckingUpdates: Boolean = false,
+    val isInstallingThaiPack: Boolean = false,
+    val thaiPackStatus: ThaiModPackStatus = ThaiModPackStatus(),
     val searchQuery: String = "",
     val mods: List<InstalledMod> = emptyList(),
     val profiles: List<ModProfile> = emptyList(),
@@ -97,7 +100,7 @@ class ModManagerViewModel @Inject constructor(
             if (storageInfo.isReady) {
                 refreshMods()
             } else {
-                _uiState.update { it.copy(mods = emptyList()) }
+                _uiState.update { it.copy(mods = emptyList(), thaiPackStatus = ThaiModPackStatus()) }
             }
         }
     }
@@ -176,7 +179,53 @@ class ModManagerViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             val loaded = repository.loadInstalledMods()
-            _uiState.update { it.copy(isLoading = false, mods = loaded) }
+            val thaiStatus = repository.inspectThaiModPackStatus(loaded)
+            _uiState.update { it.copy(isLoading = false, mods = loaded, thaiPackStatus = thaiStatus) }
+        }
+    }
+
+    fun installBundledThaiModPack() {
+        if (_uiState.value.isInstallingThaiPack) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isInstallingThaiPack = true, statusMessage = null) }
+            repository.installBundledThaiModPack()
+                .onSuccess { summary ->
+                    val loaded = repository.loadInstalledMods()
+                    val thaiStatus = repository.inspectThaiModPackStatus(loaded)
+                    _uiState.update {
+                        it.copy(
+                            isInstallingThaiPack = false,
+                            mods = loaded,
+                            thaiPackStatus = thaiStatus,
+                            statusMessage = "Installed Thai Mod Pack (${summary.installedModCount} mods, ${summary.extractedFiles} files) into ${summary.targetDisplayPath}. In game: tap Language icon → ภาษาไทย!"
+                        )
+                    }
+                }
+                .onFailure { err ->
+                    _uiState.update {
+                        it.copy(
+                            isInstallingThaiPack = false,
+                            statusMessage = "Thai Mod Pack install failed: ${err.message}"
+                        )
+                    }
+                }
+        }
+    }
+
+    fun enableAllThaiMods() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            val changed = repository.enableAllInstalledThaiMods()
+            val loaded = repository.loadInstalledMods()
+            val thaiStatus = repository.inspectThaiModPackStatus(loaded)
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    mods = loaded,
+                    thaiPackStatus = thaiStatus,
+                    statusMessage = "Enabled $changed Thai mod(s)!"
+                )
+            }
         }
     }
 

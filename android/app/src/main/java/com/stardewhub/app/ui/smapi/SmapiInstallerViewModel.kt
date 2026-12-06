@@ -10,7 +10,9 @@ import com.stardewhub.app.core.common.AppConstants
 import com.stardewhub.app.core.preferences.AppPreferences
 import com.stardewhub.app.core.storage.DirectModStorageHelper
 import com.stardewhub.app.core.storage.SafStorageHelper
+import com.stardewhub.app.data.repository.ModManagerRepository
 import com.stardewhub.app.data.repository.SmapiInstallerRepository
+import com.stardewhub.app.data.repository.ThaiModPackStatus
 import com.stardewhub.app.domain.model.DiscoveredGameCandidate
 import com.stardewhub.app.domain.model.GameInstallStatus
 import com.stardewhub.app.domain.model.GameSourceSelectionResult
@@ -40,6 +42,11 @@ data class SmapiInstallerUiState(
     val gameSelectionError: Boolean = false,
     val canInstallUnknownApps: Boolean = false,
     val activeModsCount: Int = 0,
+    val hasModsStorageAccess: Boolean = false,
+    val thaiPackStatus: ThaiModPackStatus = ThaiModPackStatus(),
+    val isInstallingThaiPack: Boolean = false,
+    val thaiPackFeedback: String? = null,
+    val thaiPackError: Boolean = false,
     val smapiReleases: List<SmapiReleaseInfo> = emptyList(),
     val selectedSmapiRelease: SmapiReleaseInfo? = null,
     val isLoadingReleases: Boolean = false,
@@ -53,6 +60,7 @@ data class SmapiInstallerUiState(
 @HiltViewModel
 class SmapiInstallerViewModel @Inject constructor(
     private val repository: SmapiInstallerRepository,
+    private val modManagerRepository: ModManagerRepository,
     private val apkInstallerHelper: ApkInstallerHelper,
     private val appPreferences: AppPreferences,
     private val directStorageHelper: DirectModStorageHelper,
@@ -116,12 +124,14 @@ class SmapiInstallerViewModel @Inject constructor(
             _uiState.update { it.copy(isScanningGame = true) }
             val status = repository.detectGameStatus(includeStorageScan = includeStorageScan)
             val canInstall = apkInstallerHelper.canRequestPackageInstalls()
-            val settings = appPreferences.getCurrentSettings()
-            val activeMods = if (directStorageHelper.hasDirectAccess()) {
-                directStorageHelper.scanInstalledMods(settings.directModsRelativePath).count { it.isEnabled }
+            val storageInfo = modManagerRepository.getActiveStorageInfo()
+            val installedMods = if (storageInfo.isReady) {
+                modManagerRepository.loadInstalledMods()
             } else {
-                0
+                emptyList()
             }
+            val activeMods = installedMods.count { it.isEnabled }
+            val thaiStatus = modManagerRepository.inspectThaiModPackStatus(installedMods)
             val stagedZips = directStorageHelper.listStagedSmapiZips().map { it.absolutePath }
 
             _uiState.update { state ->
@@ -130,6 +140,8 @@ class SmapiInstallerViewModel @Inject constructor(
                     isScanningGame = false,
                     canInstallUnknownApps = canInstall,
                     activeModsCount = activeMods,
+                    hasModsStorageAccess = storageInfo.isReady,
+                    thaiPackStatus = thaiStatus,
                     stagedSmapiZipPaths = stagedZips
                 )
             }
@@ -179,6 +191,60 @@ class SmapiInstallerViewModel @Inject constructor(
 
     fun selectSmapiRelease(release: SmapiReleaseInfo) {
         _uiState.update { it.copy(selectedSmapiRelease = release) }
+    }
+
+    fun installBundledThaiModPack() {
+        if (_uiState.value.isInstallingThaiPack) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isInstallingThaiPack = true,
+                    thaiPackFeedback = null,
+                    thaiPackError = false
+                )
+            }
+            modManagerRepository.installBundledThaiModPack()
+                .onSuccess { summary ->
+                    val mods = modManagerRepository.loadInstalledMods()
+                    val thaiStatus = modManagerRepository.inspectThaiModPackStatus(mods)
+                    _uiState.update {
+                        it.copy(
+                            isInstallingThaiPack = false,
+                            activeModsCount = mods.count { m -> m.isEnabled },
+                            thaiPackStatus = thaiStatus,
+                            thaiPackFeedback = "Installed ${summary.installedModCount} Thai mods (${summary.extractedFiles} files) into ${summary.targetDisplayPath}. In game: Language icon → ภาษาไทย",
+                            thaiPackError = false
+                        )
+                    }
+                }
+                .onFailure { err ->
+                    _uiState.update {
+                        it.copy(
+                            isInstallingThaiPack = false,
+                            thaiPackFeedback = err.message ?: "Failed to install Thai Mod Pack.",
+                            thaiPackError = true
+                        )
+                    }
+                }
+        }
+    }
+
+    fun enableAllThaiMods() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isInstallingThaiPack = true) }
+            val changed = modManagerRepository.enableAllInstalledThaiMods()
+            val mods = modManagerRepository.loadInstalledMods()
+            val thaiStatus = modManagerRepository.inspectThaiModPackStatus(mods)
+            _uiState.update {
+                it.copy(
+                    isInstallingThaiPack = false,
+                    activeModsCount = mods.count { m -> m.isEnabled },
+                    thaiPackStatus = thaiStatus,
+                    thaiPackFeedback = "Enabled $changed Thai mod(s)!",
+                    thaiPackError = false
+                )
+            }
+        }
     }
 
     fun installBundledSmapiAndSendToMiniDew() {

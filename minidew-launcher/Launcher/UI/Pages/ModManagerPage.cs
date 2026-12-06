@@ -43,6 +43,7 @@ internal sealed class ModManagerPage : LinearLayout
     private readonly TextView _emptyHint;
     private readonly TextView _sortButton;
     private readonly TextView _installButton;
+    private readonly TextView _thaiPackButton;
     private readonly RecyclerView _list;
     private readonly RecyclerScrollBar _scrollBar;
     private readonly PagerBar _pager;
@@ -68,8 +69,11 @@ internal sealed class ModManagerPage : LinearLayout
 
         // ===== Header (ใช้ PageHeader ร่วมกับ HomePage เพื่อให้ title ตรงกัน) =====
         var pageHeader = new PageHeader(context, "Mods");
+        _thaiPackButton = CreateThaiPackButton(context);
         _installButton = CreateInstallButton(context);
         _sortButton = CreateSortButton(context);
+        if (ThaiModPackInstaller.HasAllBundledAssets(context))
+            pageHeader.Actions.AddView(_thaiPackButton);
         pageHeader.Actions.AddView(_installButton);
         pageHeader.Actions.AddView(_sortButton);
 
@@ -176,7 +180,7 @@ internal sealed class ModManagerPage : LinearLayout
         _emptyText.Gravity = GravityFlags.Center;
         emptyView.AddView(_emptyText);
 
-        _emptyHint = new TextView(context) { Text = "Tap + to install your first mod." };
+        _emptyHint = new TextView(context) { Text = "Tap + Thai for built-in Thai Pack or + Add for .zip mods." };
         _emptyHint.SetTextSize(ComplexUnitType.Sp, 13);
         _emptyHint.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextSecondaryHex));
         _emptyHint.Gravity = GravityFlags.Center;
@@ -274,6 +278,34 @@ internal sealed class ModManagerPage : LinearLayout
             return;
 
         _list.PostDelayed(() => BlinkStep(position, step + 1), 166);
+    }
+
+    private TextView CreateThaiPackButton(Context context)
+    {
+        var button = new TextView(context)
+        {
+            Text = "+ Thai",
+            Gravity = GravityFlags.Center,
+            Clickable = true,
+            Focusable = true
+        };
+        button.SetTextSize(ComplexUnitType.Sp, 12);
+        button.SetTextColor(LauncherTheme.Parse(LauncherTheme.TextOnPrimaryHex));
+        button.SetTypeface(LauncherTheme.TitleTypeface, TypefaceStyle.Bold);
+        button.SetPadding(
+            UI.Dp(context, 10), UI.Dp(context, 9),
+            UI.Dp(context, 10), UI.Dp(context, 9));
+        button.Background = UI.CreateRippleDrawable(
+            context, LauncherTheme.PrimaryHex, LauncherTheme.ChipRadiusDp);
+        button.ContentDescription = "Install built-in Thai Mod Pack";
+        button.LayoutParameters = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WrapContent,
+            ViewGroup.LayoutParams.WrapContent)
+        { RightMargin = UI.Dp(context, 8) };
+        button.Click += (s, e) => ThaiModPackInstaller.InstallThaiModPack(
+            LauncherActivity.Instance,
+            onCompleted: RefreshMods);
+        return button;
     }
 
     private TextView CreateInstallButton(Context context)
@@ -432,7 +464,7 @@ internal sealed class ModManagerPage : LinearLayout
         _emptyText.Text = hasMods ? noMatch : "No mods found.";
         _emptyHint.Text = hasMods
             ? (query.Length > 0 ? "Try a different name." : "Change the filter.")
-            : "Tap + to install your first mod.";
+            : "Tap + Thai for built-in Thai Pack or + Add for .zip mods.";
     }
 
     /// <summary>เปลี่ยนโหมดเรียงจากเมนู — เนื้อหาเปลี่ยนลำดับทั้งชุด จึงกลับไปหน้าแรก</summary>
