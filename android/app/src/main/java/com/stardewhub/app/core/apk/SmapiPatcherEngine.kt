@@ -3,68 +3,52 @@ package com.stardewhub.app.core.apk
 import android.content.Context
 import android.net.Uri
 import android.os.Build
-import com.stardewhub.app.BuildConfig
 import com.stardewhub.app.core.common.AppConstants
 import com.stardewhub.app.core.preferences.AppPreferences
 import com.stardewhub.app.core.storage.DirectModStorageHelper
 import com.stardewhub.app.domain.model.PatchProgress
 import com.stardewhub.app.domain.model.PatchStage
+import com.stardewhub.app.domain.model.SmapiReleaseInfo
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.TimeZone
-import java.util.zip.CRC32
 import java.util.zip.ZipFile
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * End-to-end **MiniDew APK Builder** powered exclusively by our own **MinimalModLoader v2.1.0**
- * (zero SMAPI dependency!):
+ * DewM Installer & SMAPI API Bridge:
  *
- * 1. Verifies Stardew Valley (Installed / Storage / SAF) & runs 16KB / Xiaomi POCO HyperOS compatibility diagnostics
- * 2. Scans active mods in /storage/emulated/0/DewM/Mods
- * 3. Extracts embedded MiniDew base APK (Black & Mint Chicken Logo, com.nomedesu.minidew) + MinimalModLoader C# runtime DLLs
- * 4. Stamps `assets/minidew/minidew_config.json` with active mod snapshot & device binding
- * 5. Packs output APK with strict 16KB `.so` ZIP alignment (`AlignedApkZipWriter`)
- * 6. Re-signs with persistent local RSA-2048 certificate via Google apksig (v1 + v2 + v3)
- * 7. Exports a copy to `/storage/emulated/0/DewM/Builds/MiniDew-v1.0.0.apk` and commits Android PackageInstaller
+ * 1. **MiniDew Mod Runner Installer**:
+ *    Extracts the bundled, 16KB-aligned, release-signed .NET 9 Android **MiniDew** APK
+ *    (`com.nomedesu.minidew`, Black & Mint Chicken logo — SMAPI-Launcher-style real mod runner),
+ *    runs 16KB / POCO HyperOS compatibility checks on Stardew Valley, exports a backup copy to
+ *    `/storage/emulated/0/DewM/Builds/MiniDew-v2.2.0.apk`, and hands it to Android PackageInstaller.
+ *
+ * 2. **SMAPI API Web Downloader**:
+ *    Downloads official SMAPI Android `.zip` releases (`NRTnarathip/SMAPI-Android-1.6`) from the web
+ *    into `/storage/emulated/0/DewM/SMAPI/`, validates `StardewModdingAPI.dll`, and returns the saved
+ *    path so DewM can hand it directly to MiniDew for 1-tap installation.
  */
 @Singleton
 class SmapiPatcherEngine @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val okHttpClient: OkHttpClient,
     private val gameDetector: GameDetector,
     private val compatibilityInspector: ApkCompatibilityInspector,
     private val directModStorageHelper: DirectModStorageHelper,
     private val appPreferences: AppPreferences,
-    private val apkSignerHelper: ApkSignerHelper,
     private val apkInstallerHelper: ApkInstallerHelper
 ) {
-    private val json = Json { prettyPrint = true }
-
-    @Serializable
-    private data class MiniDewStampedConfigDto(
-        val builder: String,
-        val developer: String,
-        val loaderVersion: String,
-        val modsRelativePath: String,
-        val logsRelativePath: String,
-        val targetGamePackage: String,
-        val targetGameVersion: String,
-        val builtAtUtc: String,
-        val activeModCountAtBuild: Int
-    )
-
     fun buildAndInstallMiniDewApk(cleanWorkspaceFirst: Boolean = false): Flow<PatchProgress> = flow {
         val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.US)
         val logs = mutableListOf<String>()
@@ -73,195 +57,83 @@ class SmapiPatcherEngine @Inject constructor(
             return logs.toList()
         }
 
-        val workDir = File(context.cacheDir, "minidew/build")
+        val workDir = File(context.cacheDir, "minidew/install")
 
         try {
             if (cleanWorkspaceFirst && workDir.exists()) {
                 workDir.deleteRecursively()
-                log("Cleaned previous MiniDew build workspace.")
+                log("Cleaned previous MiniDew installer workspace.")
             }
             workDir.mkdirs()
 
-            // Stage 1: Detect Stardew Valley + 16KB / POCO X8 Pro Compatibility Check
+            // Stage 1: Detect Stardew Valley + 16KB / POCO Compatibility Check
             emit(
                 PatchProgress(
                     stage = PatchStage.CHECKING_GAME,
-                    progressPercent = 10,
-                    currentDetail = "Checking Stardew Valley & 16KB device compatibility…",
-                    logs = log("MiniDew APK Builder (MinimalModLoader v${AppConstants.MINIDEW_ENGINE_VERSION} by ${AppConstants.DEVELOPER_NAME})")
+                    progressPercent = 15,
+                    currentDetail = "Checking Stardew Valley & 16KB compatibility…",
+                    logs = log("MiniDew Mod Runner Installer v${AppConstants.MINIDEW_VERSION_NAME} (by ${AppConstants.DEVELOPER_NAME})")
                 )
             )
 
             val gameStatus = gameDetector.detectAll(includeStorageScan = true)
             val candidate = gameStatus.selectedCandidate
-            val targetPackage = candidate?.packageName ?: AppConstants.STARDEW_PACKAGE
-            val targetVersion = candidate?.versionName ?: "unverified"
-
             if (candidate != null) {
-                log("Game detected: ${candidate.displayName} v$targetVersion (${candidate.packageName})")
+                log("Game detected: ${candidate.displayName} v${candidate.versionName ?: "unknown"} (${candidate.packageName})")
                 val compat = compatibilityInspector.inspectCandidate(candidate)
                 val pageKb = compat.devicePageSizeBytes / 1024L
-                log("Device: ${Build.MANUFACTURER} ${Build.MODEL} | Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) | Page Size: ${pageKb} KB")
-                log("Game APK arm64 .so: ${compat.arm64LibCount} | ELF <16KB: ${compat.elfUnder16KbLibs.size} | Compressed .so: ${compat.compressedNativeLibs.size} | Unaligned 16KB ZIP: ${compat.unaligned16KbZipCount}")
+                log("Device: ${Build.MANUFACTURER} ${Build.MODEL} | Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) | Page: ${pageKb} KB")
+                log("Game arm64 .so: ${compat.arm64LibCount} | ELF <16KB: ${compat.elfUnder16KbLibs.size} | Compressed: ${compat.compressedNativeLibs.size} | Unaligned 16KB ZIP: ${compat.unaligned16KbZipCount}")
                 compat.criticalIssues.forEach { log("WARNING [Compat]: $it") }
                 compat.warnings.forEach { log("INFO [Compat]: $it") }
             } else {
-                log("No local Stardew Valley detected yet — building standalone MiniDew APK targeting $targetPackage.")
+                log("Stardew Valley not found yet — installing standalone MiniDew Mod Runner APK anyway.")
             }
 
-            // Stage 2: Extract embedded MiniDew base APK & scan active DewM/Mods
+            // Stage 2: Extract bundled release-signed .NET 9 Android MiniDew APK (preserving Mono Assembly Store)
             emit(
                 PatchProgress(
                     stage = PatchStage.EXTRACTING_GAME_APK,
-                    progressPercent = 30,
-                    currentDetail = "Preparing MiniDew runtime template & scanning DewM/Mods…",
-                    logs = log("Extracting embedded MiniDew base APK (${AppConstants.MINIDEW_BASE_APK_ASSET})…")
+                    progressPercent = 45,
+                    currentDetail = "Preparing MiniDew Mod Runner APK (Black & Mint)…",
+                    logs = log("Extracting bundled MiniDew APK (${AppConstants.MINIDEW_BASE_APK_ASSET})…")
                 )
             )
 
-            val baseTemplateApk = File(workDir, "minidew_template.apk")
+            val stagedApk = File(workDir, "MiniDew-v${AppConstants.MINIDEW_VERSION_NAME}.apk")
             context.assets.open(AppConstants.MINIDEW_BASE_APK_ASSET).use { input ->
-                FileOutputStream(baseTemplateApk).use { out ->
-                    input.copyTo(out, 64 * 1024)
+                FileOutputStream(stagedApk).use { out ->
+                    input.copyTo(out, 128 * 1024)
                 }
             }
-            log("Loaded MiniDew template (${baseTemplateApk.length() / 1024} KB, Black & Mint Chicken icon).")
+            val meta = ApkManifestInspector.inspectApkFile(stagedApk)
+                ?: throw IllegalStateException("Bundled MiniDew APK could not be verified.")
+            log("Verified MiniDew Runner APK: ${meta.packageName} v${meta.versionName ?: AppConstants.MINIDEW_VERSION_NAME} (${stagedApk.length() / (1024 * 1024)} MB).")
 
+            // Ensure DewM/Mods & DewM/SMAPI shared directories exist and export a backup copy
             val settings = appPreferences.getCurrentSettings()
             val modsRelPath = settings.directModsRelativePath.ifBlank { AppConstants.DEFAULT_MODS_RELATIVE_PATH }
-            val activeMods = if (directModStorageHelper.hasDirectAccess()) {
-                directModStorageHelper.ensureDewMDirectories(modsRelPath)
-                directModStorageHelper.scanInstalledMods(modsRelPath).filter { it.isEnabled }
-            } else {
-                emptyList()
-            }
-            log("Active mods in /$modsRelPath: ${activeMods.size} mod(s).")
-
-            // Stage 3: Stamp minidew_config.json + embed MinimalModLoader C# runtime DLLs + 16KB-align ZIP
-            emit(
-                PatchProgress(
-                    stage = PatchStage.PATCHING_SMAPI,
-                    progressPercent = 58,
-                    currentDetail = "Packaging MiniDew APK with MinimalModLoader & 16KB alignment…",
-                    logs = log("Stamping assets/minidew/minidew_config.json & embedding MinimalModLoader runtime DLLs…")
-                )
-            )
-
-            val utcFmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
-                timeZone = TimeZone.getTimeZone("UTC")
-            }
-            val configJsonBytes = json.encodeToString(
-                MiniDewStampedConfigDto(
-                    builder = "${AppConstants.APP_NAME} v${BuildConfig.VERSION_NAME}",
-                    developer = AppConstants.DEVELOPER_NAME,
-                    loaderVersion = AppConstants.MINIDEW_ENGINE_VERSION,
-                    modsRelativePath = modsRelPath,
-                    logsRelativePath = AppConstants.DEFAULT_LOGS_RELATIVE_PATH,
-                    targetGamePackage = targetPackage,
-                    targetGameVersion = targetVersion,
-                    builtAtUtc = utcFmt.format(Date()),
-                    activeModCountAtBuild = activeMods.size
-                )
-            ).toByteArray(Charsets.UTF_8)
-
-            val unsignedMiniDewApk = File(workDir, "minidew_unsigned_16kb.apk")
-            if (unsignedMiniDewApk.exists()) unsignedMiniDewApk.delete()
-
-            val writtenNames = HashSet<String>()
-            val crcBuf = ByteArray(64 * 1024)
-            AlignedApkZipWriter(unsignedMiniDewApk).use { writer ->
-                // 3a. Copy all base MiniDew APK entries (stripping old signature & config) with 16KB alignment
-                ZipFile(baseTemplateApk).use { zip ->
-                    val entries = zip.entries()
-                    while (entries.hasMoreElements()) {
-                        val entry = entries.nextElement()
-                        if (entry.isDirectory) continue
-                        val name = entry.name
-                        if (shouldStripSignatureEntry(name) || name == "assets/minidew/minidew_config.json") {
-                            continue
-                        }
-                        if (!writtenNames.add(name)) continue
-
-                        if (AlignedApkZipWriter.mustStoreUncompressed(name)) {
-                            val (size, crc) = if (entry.size >= 0 && entry.crc >= 0) {
-                                entry.size to entry.crc
-                            } else {
-                                val crc32 = CRC32()
-                                var total = 0L
-                                zip.getInputStream(entry).use { ins ->
-                                    var r: Int
-                                    while (ins.read(crcBuf).also { r = it } != -1) {
-                                        crc32.update(crcBuf, 0, r)
-                                        total += r
-                                    }
-                                }
-                                total to crc32.value
-                            }
-                            zip.getInputStream(entry).use { ins ->
-                                writer.writeStoredStream(name, size, crc, ins, AlignedApkZipWriter.alignmentFor(name))
-                            }
-                        } else {
-                            zip.getInputStream(entry).use { ins ->
-                                writer.writeDeflatedStream(name, ins)
-                            }
-                        }
-                    }
-                }
-
-                // 3b. Write freshly stamped minidew_config.json
-                writer.writeDeflatedBytes("assets/minidew/minidew_config.json", configJsonBytes)
-                writtenNames += "assets/minidew/minidew_config.json"
-
-                // 3c. Ensure compiled C# MinimalModLoader DLLs are embedded inside assets/minidew/runtime/
-                val dllFiles = runCatching {
-                    context.assets.list(AppConstants.MINIDEW_RUNTIME_ASSET_DIR).orEmpty()
-                }.getOrDefault(emptyArray())
-                for (dll in dllFiles) {
-                    val assetPath = "${AppConstants.MINIDEW_RUNTIME_ASSET_DIR}/$dll"
-                    val apkEntryPath = "assets/$assetPath"
-                    if (writtenNames.add(apkEntryPath)) {
-                        val bytes = context.assets.open(assetPath).use { it.readBytes() }
-                        writer.writeDeflatedBytes(apkEntryPath, bytes)
-                        log("Bundled MinimalModLoader engine: $dll (${bytes.size / 1024} KB)")
-                    }
-                }
-            }
-            log("Built 16KB-aligned MiniDew APK (${unsignedMiniDewApk.length() / 1024} KB, ${writtenNames.size} entries).")
-
-            // Stage 4: Sign MiniDew APK with persistent DewM RSA-2048 keystore (v1 + v2 + v3)
-            emit(
-                PatchProgress(
-                    stage = PatchStage.SIGNING_APK,
-                    progressPercent = 80,
-                    currentDetail = "Signing MiniDew APK (v1 + v2 + v3)…",
-                    logs = log("Signing MiniDew APK via Google apksig (persistent NomeDesu keystore)…")
-                )
-            )
-            val signedMiniDewApk = File(workDir, "MiniDew-v${AppConstants.MINIDEW_VERSION_NAME}.apk")
-            apkSignerHelper.signApk(unsignedMiniDewApk, signedMiniDewApk)
-            log("Signed MiniDew APK successfully (${signedMiniDewApk.length() / 1024} KB).")
-
-            // Export signed MiniDew APK into /storage/emulated/0/DewM/Builds/ if accessible
             if (directModStorageHelper.hasDirectAccess()) {
+                directModStorageHelper.ensureDewMDirectories(modsRelPath)
                 runCatching {
                     val buildsDir = directModStorageHelper.resolveBuildsDir().apply { mkdirs() }
                     val exported = File(buildsDir, "MiniDew-v${AppConstants.MINIDEW_VERSION_NAME}.apk")
-                    signedMiniDewApk.copyTo(exported, overwrite = true)
+                    stagedApk.copyTo(exported, overwrite = true)
                     log("Saved copy to ${exported.absolutePath}")
                 }
             }
 
-            // Stage 5: Commit Android PackageInstaller session
+            // Stage 3: Commit Android PackageInstaller session
             emit(
                 PatchProgress(
                     stage = PatchStage.INSTALLING_APK,
-                    progressPercent = 94,
+                    progressPercent = 90,
                     currentDetail = "Launching Android PackageInstaller for MiniDew…",
-                    logs = log("Handing MiniDew (${AppConstants.MINIDEW_PACKAGE}) to PackageInstaller…"),
-                    outputApkPath = signedMiniDewApk.absolutePath
+                    logs = log("Handing ${meta.packageName} to PackageInstaller…"),
+                    outputApkPath = stagedApk.absolutePath
                 )
             )
-            apkInstallerHelper.installSignedApk(signedMiniDewApk)
+            apkInstallerHelper.installSignedApk(stagedApk)
 
             emit(
                 PatchProgress(
@@ -269,7 +141,7 @@ class SmapiPatcherEngine @Inject constructor(
                     progressPercent = 98,
                     currentDetail = "Confirm MiniDew installation in the Android system dialog.",
                     logs = log("PackageInstaller session committed — awaiting user confirmation."),
-                    outputApkPath = signedMiniDewApk.absolutePath
+                    outputApkPath = stagedApk.absolutePath
                 )
             )
         } catch (t: Throwable) {
@@ -278,7 +150,183 @@ class SmapiPatcherEngine @Inject constructor(
                 PatchProgress(
                     stage = PatchStage.FAILED,
                     progressPercent = 0,
-                    currentDetail = "MiniDew build failed",
+                    currentDetail = "MiniDew installation failed",
+                    logs = log("ERROR: $errMsg"),
+                    errorMessage = errMsg
+                )
+            )
+        }
+    }.flowOn(Dispatchers.IO)
+
+    fun downloadSmapiApiZip(release: SmapiReleaseInfo): Flow<PatchProgress> = flow {
+        val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.US)
+        val logs = mutableListOf<String>()
+        fun log(msg: String): List<String> {
+            logs += "[${timeFormat.format(Date())}] $msg"
+            return logs.toList()
+        }
+
+        try {
+            val url = release.primaryAssetUrl
+                ?: throw IllegalStateException(
+                    "Release ${release.tagName} has no direct .zip asset on GitHub. Tap \"Open Web Releases\" to download it in browser, then tap \"Pick Local SMAPI .zip\"."
+                )
+            val assetName = (release.primaryAssetName ?: "SMAPI-Android-${release.tagName}.zip")
+                .replace(Regex("[^A-Za-z0-9._()-]"), "_")
+
+            emit(
+                PatchProgress(
+                    stage = PatchStage.DOWNLOADING_SMAPI,
+                    progressPercent = 5,
+                    currentDetail = "Connecting to GitHub for $assetName…",
+                    logs = log("Downloading SMAPI API (${release.tagName}) from $url")
+                )
+            )
+
+            val destDir = if (directModStorageHelper.hasDirectAccess()) {
+                directModStorageHelper.ensureDewMDirectories()
+                directModStorageHelper.resolveSmapiDir().apply { mkdirs() }
+            } else {
+                File(context.cacheDir, "minidew/smapi_zips").apply { mkdirs() }
+            }
+            val destFile = File(destDir, assetName)
+            val tempFile = File(destDir, "$assetName.part")
+
+            val request = Request.Builder()
+                .url(url)
+                .header("User-Agent", "DewM/${AppConstants.MINIDEW_VERSION_NAME}")
+                .build()
+
+            okHttpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    throw IllegalStateException("Download failed (HTTP ${response.code}).")
+                }
+                val body = response.body ?: throw IllegalStateException("Empty download response.")
+                val totalBytes = body.contentLength().takeIf { it > 0L } ?: release.primaryAssetSizeBytes
+                var downloaded = 0L
+                var lastPct = 5
+
+                body.byteStream().use { input ->
+                    FileOutputStream(tempFile).use { out ->
+                        val buf = ByteArray(32 * 1024)
+                        var read: Int
+                        while (input.read(buf).also { read = it } != -1) {
+                            out.write(buf, 0, read)
+                            downloaded += read
+                            if (totalBytes > 0L) {
+                                val pct = (10 + ((downloaded * 75) / totalBytes).toInt()).coerceIn(10, 85)
+                                if (pct >= lastPct + 5) {
+                                    lastPct = pct
+                                    emit(
+                                        PatchProgress(
+                                            stage = PatchStage.DOWNLOADING_SMAPI,
+                                            progressPercent = pct,
+                                            currentDetail = "Downloading $assetName (${downloaded / 1024} KB)…",
+                                            logs = logs.toList()
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Verify zip contains StardewModdingAPI.dll
+            emit(
+                PatchProgress(
+                    stage = PatchStage.PATCHING_SMAPI,
+                    progressPercent = 92,
+                    currentDetail = "Verifying StardewModdingAPI.dll inside archive…",
+                    logs = log("Verifying downloaded SMAPI zip (${tempFile.length() / 1024} KB)…")
+                )
+            )
+            if (!isValidSmapiAndroidZip(tempFile)) {
+                tempFile.delete()
+                throw IllegalStateException("Downloaded zip is missing StardewModdingAPI.dll.")
+            }
+
+            if (destFile.exists()) destFile.delete()
+            if (!tempFile.renameTo(destFile)) {
+                tempFile.copyTo(destFile, overwrite = true)
+                tempFile.delete()
+            }
+
+            emit(
+                PatchProgress(
+                    stage = PatchStage.COMPLETED,
+                    progressPercent = 100,
+                    currentDetail = "SMAPI API saved! Sending to MiniDew…",
+                    logs = log("DONE: Saved SMAPI API to ${destFile.absolutePath}"),
+                    outputApkPath = destFile.absolutePath
+                )
+            )
+        } catch (t: Throwable) {
+            val errMsg = t.message ?: t.javaClass.simpleName
+            emit(
+                PatchProgress(
+                    stage = PatchStage.FAILED,
+                    progressPercent = 0,
+                    currentDetail = "SMAPI API download failed",
+                    logs = log("ERROR: $errMsg"),
+                    errorMessage = errMsg
+                )
+            )
+        }
+    }.flowOn(Dispatchers.IO)
+
+    fun stageLocalSmapiZip(zipUri: Uri): Flow<PatchProgress> = flow {
+        val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.US)
+        val logs = mutableListOf<String>()
+        fun log(msg: String): List<String> {
+            logs += "[${timeFormat.format(Date())}] $msg"
+            return logs.toList()
+        }
+
+        try {
+            emit(
+                PatchProgress(
+                    stage = PatchStage.DOWNLOADING_SMAPI,
+                    progressPercent = 25,
+                    currentDetail = "Importing selected SMAPI .zip…",
+                    logs = log("Copying selected SMAPI Android .zip into DewM/SMAPI…")
+                )
+            )
+
+            val destDir = if (directModStorageHelper.hasDirectAccess()) {
+                directModStorageHelper.ensureDewMDirectories()
+                directModStorageHelper.resolveSmapiDir().apply { mkdirs() }
+            } else {
+                File(context.cacheDir, "minidew/smapi_zips").apply { mkdirs() }
+            }
+            val destFile = File(destDir, "SMAPI-Android-imported-${System.currentTimeMillis()}.zip")
+            context.contentResolver.openInputStream(zipUri)?.use { input ->
+                FileOutputStream(destFile).use { out ->
+                    input.copyTo(out, 64 * 1024)
+                }
+            } ?: throw IllegalStateException("Cannot open selected .zip file.")
+
+            if (!isValidSmapiAndroidZip(destFile)) {
+                destFile.delete()
+                throw IllegalStateException("Selected .zip does not contain StardewModdingAPI.dll.")
+            }
+
+            emit(
+                PatchProgress(
+                    stage = PatchStage.COMPLETED,
+                    progressPercent = 100,
+                    currentDetail = "SMAPI API ready! Sending to MiniDew…",
+                    logs = log("DONE: Staged ${destFile.name} (${destFile.length() / 1024} KB) at ${destFile.absolutePath}"),
+                    outputApkPath = destFile.absolutePath
+                )
+            )
+        } catch (t: Throwable) {
+            val errMsg = t.message ?: t.javaClass.simpleName
+            emit(
+                PatchProgress(
+                    stage = PatchStage.FAILED,
+                    progressPercent = 0,
+                    currentDetail = "SMAPI .zip import failed",
                     logs = log("ERROR: $errMsg"),
                     errorMessage = errMsg
                 )
@@ -354,16 +402,21 @@ class SmapiPatcherEngine @Inject constructor(
         File(context.cacheDir, "smapi").deleteRecursively()
     }
 
-    private fun shouldStripSignatureEntry(name: String): Boolean {
-        val upper = name.uppercase(Locale.US)
-        if (upper.startsWith("META-INF/")) {
-            return upper == "META-INF/MANIFEST.MF" ||
-                upper.endsWith(".SF") ||
-                upper.endsWith(".RSA") ||
-                upper.endsWith(".DSA") ||
-                upper.endsWith(".EC") ||
-                upper.startsWith("META-INF/SIG-")
-        }
-        return name.equals("stamp-cert-sha256", ignoreCase = true)
+    private fun isValidSmapiAndroidZip(file: File): Boolean {
+        return runCatching {
+            if (!file.exists() || file.length() <= 0L || file.length() > 25L * 1024 * 1024) return false
+            ZipFile(file).use { zip ->
+                val entries = zip.entries()
+                while (entries.hasMoreElements()) {
+                    val name = entries.nextElement().name
+                    if (name.equals("StardewModdingAPI.dll", ignoreCase = true) ||
+                        name.endsWith("/StardewModdingAPI.dll", ignoreCase = true)
+                    ) {
+                        return true
+                    }
+                }
+                false
+            }
+        }.getOrDefault(false)
     }
 }

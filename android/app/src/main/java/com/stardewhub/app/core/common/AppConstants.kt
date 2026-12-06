@@ -5,14 +5,21 @@ object AppConstants {
     const val DEVELOPER_NAME = "NomeDesu"
     const val DEWM_GITHUB_REPO = "https://github.com/PondThiti/DewM"
 
-    // MiniDew — Dew-M's own standalone Mod Loader APK (Powered by MinimalModLoader, zero SMAPI)
+    // MiniDew — Standalone .NET 9 Android Mod Runner APK (SMAPI-Launcher-style, by NomeDesu)
     const val MINIDEW_APP_NAME = "MiniDew"
     const val MINIDEW_PACKAGE = "com.nomedesu.minidew"
-    const val MINIDEW_VERSION_NAME = "1.0.0"
-    const val MINIDEW_ENGINE_VERSION = "2.1.0"
+    const val MINIDEW_VERSION_NAME = "2.2.0"
+    const val MINIDEW_ENGINE_VERSION = "2.2.0"
     const val MINIDEW_BASE_APK_ASSET = "minidew/minidew-base.apk"
     const val MINIDEW_RUNTIME_ASSET_DIR = "minidew/runtime"
     const val MINIDEW_LOG_FILENAME = "MiniDew-latest.txt"
+    const val MINIDEW_EXTRA_SMAPI_ZIP_PATH = "com.nomedesu.minidew.EXTRA_SMAPI_ZIP_PATH"
+
+    // SMAPI Android API (downloaded from web / GitHub and loaded by MiniDew)
+    const val SMAPI_API_GITHUB_OWNER = "NRTnarathip"
+    const val SMAPI_API_GITHUB_REPO = "SMAPI-Android-1.6"
+    const val SMAPI_API_RELEASES_URL = "https://github.com/NRTnarathip/SMAPI-Android-1.6/releases"
+    const val SMAPI_API_NEXUS_URL = "https://www.nexusmods.com/stardewvalley/mods/44436"
 
     const val STARDEW_PACKAGE = "com.chucklefish.stardewvalley"
     val STARDEW_KNOWN_PACKAGES = listOf(
@@ -22,15 +29,16 @@ object AppConstants {
     const val PLAY_STORE_MARKET_URI = "market://details?id=$STARDEW_PACKAGE"
     const val PLAY_STORE_WEB_URI = "https://play.google.com/store/apps/details?id=$STARDEW_PACKAGE"
 
-    // Loader packages detected by DewM (exclusively our own MiniDew loader — no external SMAPI)
+    // Loader packages detected by DewM (primary: our MiniDew runner)
     val SMAPI_KNOWN_PACKAGES = listOf(MINIDEW_PACKAGE)
     const val PRIMARY_SMAPI_PACKAGE = MINIDEW_PACKAGE
 
-    const val DEFAULT_SMAPI_GITHUB_REPO = DEWM_GITHUB_REPO
+    const val DEFAULT_SMAPI_GITHUB_REPO = "https://github.com/NRTnarathip/SMAPI-Android-1.6"
 
     // Android 11+ directly accessible shared storage paths (outside restricted Android/data)
     const val DEFAULT_MODS_RELATIVE_PATH = "DewM/Mods"
     const val LEGACY_MODS_RELATIVE_PATH = "StardewValley/Mods"
+    const val DEFAULT_SMAPI_RELATIVE_PATH = "DewM/SMAPI"
     const val DEFAULT_SAVES_RELATIVE_PATH = "DewM/Saves"
     const val DEFAULT_BACKUPS_RELATIVE_PATH = "DewM/Backups"
     const val DEFAULT_LOGS_RELATIVE_PATH = "DewM/Logs"

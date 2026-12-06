@@ -58,6 +58,8 @@ class DirectModStorageHelper @Inject constructor(
 
     fun resolveSavesDir(): File = File(externalStorageRoot(), AppConstants.DEFAULT_SAVES_RELATIVE_PATH)
 
+    fun resolveSmapiDir(): File = File(externalStorageRoot(), AppConstants.DEFAULT_SMAPI_RELATIVE_PATH)
+
     fun resolveBackupsDir(): File = File(externalStorageRoot(), AppConstants.DEFAULT_BACKUPS_RELATIVE_PATH)
 
     fun resolveLogsDir(): File = File(externalStorageRoot(), AppConstants.DEFAULT_LOGS_RELATIVE_PATH)
@@ -66,6 +68,16 @@ class DirectModStorageHelper @Inject constructor(
 
     fun resolveBuildsDir(): File = File(externalStorageRoot(), AppConstants.DEFAULT_BUILDS_RELATIVE_PATH)
 
+    suspend fun listStagedSmapiZips(): List<File> = withContext(Dispatchers.IO) {
+        if (!hasDirectAccess()) return@withContext emptyList()
+        val dir = resolveSmapiDir()
+        if (!dir.exists() || !dir.isDirectory) return@withContext emptyList()
+        dir.listFiles()
+            ?.filter { it.isFile && it.name.endsWith(".zip", ignoreCase = true) && it.length() > 0L }
+            ?.sortedByDescending { it.lastModified() }
+            .orEmpty()
+    }
+
     suspend fun ensureDewMDirectories(
         modsRelativePath: String = AppConstants.DEFAULT_MODS_RELATIVE_PATH
     ): File? = withContext(Dispatchers.IO) {
@@ -73,6 +85,7 @@ class DirectModStorageHelper @Inject constructor(
         val modsDir = resolveModsDir(modsRelativePath)
         runCatching {
             if (!modsDir.exists()) modsDir.mkdirs()
+            resolveSmapiDir().mkdirs()
             resolveSavesDir().mkdirs()
             resolveBackupsDir().mkdirs()
             resolveLogsDir().mkdirs()

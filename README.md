@@ -1,44 +1,35 @@
 # DewM & MiniDew (by NomeDesu)
 
-> **DewM v2.1.0 + MiniDew v1.0.0 — แอปจัดการม็อด Stardew Valley บน Android, ตัวสร้าง APK รันม็อด MiniDew (ไม่ใช้ SMAPI) และเอนจิน MinimalModLoader v2.1.0**
-> พัฒนาโดย **NomeDesu** | เวอร์ชันล่าสุด **DewM v2.1.0 / MiniDew v1.0.0 / MinimalModLoader v2.1.0**
+> **DewM v2.2.0 + MiniDew v2.2.0 — แอปจัดการม็อด Stardew Valley บน Android + ตัวรันม็อดจริงสไตล์ SMAPI Launcher บน .NET 9 Android**
+> พัฒนาโดย **NomeDesu** | เวอร์ชันล่าสุด **DewM v2.2.0 / MiniDew v2.2.0 / MinimalModLoader v2.2.0**
 
-![DewM](https://img.shields.io/badge/DewM-v2.1.0-2E7D32?labelColor=0E1316)
-![Android](https://img.shields.io/badge/Android-8.0--16_(16KB_Safe)-3DDC84?logo=android&logoColor=white)
-![MiniDew](https://img.shields.io/badge/MiniDew-v1.0.0_(Black_%26_Mint)-4FFFB0?labelColor=0E1316)
+![DewM](https://img.shields.io/badge/DewM-v2.2.0-2E7D32?labelColor=0E1316)
+![MiniDew](https://img.shields.io/badge/MiniDew-v2.2.0_(Black_%26_Mint)-4FFFB0?labelColor=0E1316)
+![Android](https://img.shields.io/badge/Android-9--16_(arm64)-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7F52FF?logo=kotlin&logoColor=white)
-![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)
-![C#](https://img.shields.io/badge/C%23-12-239120?logo=csharp&logoColor=white)
+![.NET](https://img.shields.io/badge/.NET-9.0_Android-512BD4?logo=dotnet&logoColor=white)
+![License](https://img.shields.io/badge/MiniDew_Runner-GPL--3.0-blue)
 
 ---
 
-## จุดเด่นของ DewM v2.1.0 & MiniDew v1.0.0
+## โครงสร้างการทำงานแบบ 2 แอป (DewM + MiniDew)
 
-1. **MiniDew (`com.nomedesu.minidew`) — ตัวโหลดม็อด APK ของเราเอง (ไม่ต้องใช้ SMAPI แล้ว!)**
-   - ขับเคลื่อนด้วยเอนจิน **MinimalModLoader v2.1.0** พร้อมไอคอน **ไก่พิกเซลสีดำมิ้น (Black & Mint Chicken)** สไตล์ Stardew Valley
-   - **สร้างและติดตั้ง `MiniDew-v1.0.0.apk` ได้จากใน Dew-M แบบออฟไลน์ 100%** พร้อมฝังชุดคอนฟิกม็อด, เอนจิน `MinimalModLoader.*.dll`, จัดเรียง ZIP แบบ **16KB Page Alignment** (`AlignedApkZipWriter`), เซ็นชื่อ v1+v2+v3 (`apksig`), และบันทึกสำเนาไว้ที่ `/storage/emulated/0/DewM/Builds/MiniDew-v1.0.0.apk`
-   - หน้าต่าง **MiniDew Console แบบ StardewModdingAPI บน PC** (สีดำมิ้น, แยกสี `[INFO]` / `[TRACE]` / `[WARN]` / `[ERROR]` / `[ALERT]`, พิมพ์คำสั่ง `help`, `list`, `diag`, `reload`, `launch`, `clear`, และเขียนไฟล์บันทึก `/storage/emulated/0/DewM/Logs/MiniDew-latest.txt`)
+1. **DewM (`com.nomedesu.dewm`) — แอปศูนย์รวมจัดการและดาวน์โหลดม็อด**
+   - **เว็บเบราว์เซอร์โหลดม็อดในตัว (ไม่ต้องใช้ Nexus API Key)**: เปิด Nexus Mods / ModDrop ล็อกอินบัญชีตัวเอง ดักจับ `.zip` และแตกเข้าโฟลเดอร์ `/storage/emulated/0/DewM/Mods` อัตโนมัติ
+   - **จัดการม็อดสำหรับ Android 11–16**: เปิด/ปิดม็อด, ตรวจ Dependency/UniqueID ซ้ำ, โปรไฟล์ม็อด, สำรองและกู้คืน
+   - **ติดตั้ง MiniDew (ขั้นที่ 1)**: ติดตั้งแอป **MiniDew** (`com.nomedesu.minidew`) โลโก้ไก่ดำมิ้นได้จากใน DewM ทันที (ฝังไฟล์เซ็นชื่อ Release คีย์เดียวกับตัวแยก) พร้อมตัวตรวจสุขภาพ APK 16KB / POCO HyperOS
+   - **โหลด SMAPI API จากเว็บ (ขั้นที่ 2)**: ดึงรายการ Release ล่าสุดของ **`NRTnarathip/SMAPI-Android-1.6`** ดาวน์โหลดไฟล์ `.zip` เก็บลง `/storage/emulated/0/DewM/SMAPI/` และส่งตรงเข้า **MiniDew** ให้อัตโนมัติ (หรือเลือกไฟล์ `.zip` จากเครื่อง)
 
-2. **รองรับทุกเครื่องรวมถึง Xiaomi POCO X8 Pro / HyperOS / Android 14–16 (16KB Page Size)**
-   - **ตัวตรวจสอบสุขภาพ APK & 16KB (`ApkCompatibilityInspector` / `AndroidApkCompatibilityAnalyzer`)**: ตรวจสอบ ELF64 `PT_LOAD` (`>= 0x4000`), การจัดเรียง `.so` 16KB ใน ZIP, ไลบรารี `.so` ที่ถูกบีบอัด, และตรวจจับไฟล์แทรกที่ทำให้เกมเด้ง (เช่น `libAPKVISION.so` แบบ 4KB + DobbyHook หรือ `libstub.so`)
-   - **Hardening Manifest**: ตั้งค่า `android:allowNativeHeapPointerTagging="false"`, `android:largeHeap="true"`, `android:resizeableActivity="true"`, `android.max_aspect=3.0` และจัดเรียง native `.so` แบบ 16KB เต็มรูปแบบ
-
-3. **เว็บเบราว์เซอร์โหลดม็อดในตัว (ไม่ต้องใช้ Nexus API Key)**
-   - เปิด **Nexus Mods** / **ModDrop** ล็อกอินบัญชีของตัวเองในแอป ดักจับลิงก์ `.zip` และแตกเข้าโฟลเดอร์ `/storage/emulated/0/DewM/Mods` อัตโนมัติ
-
-4. **โฟลเดอร์เก็บและอ่านม็อดสำหรับ Android 11–16**
-   - ทั้ง **DewM** และ **MiniDew** อ่าน/เขียนโดยตรงที่ `/storage/emulated/0/DewM/Mods` นอก `/Android/data` (รองรับเปิด/ปิดม็อดด้วย `.`, นำเข้า `.zip`, เช็ก Dependency / UniqueID ซ้ำ, โปรไฟล์ม็อด, สำรองและกู้คืน)
-
-5. **MinimalModLoader Core v2.1.0 (C# / .NET 8)**
-   - `ModScanner`, `DependencyResolver`, `ModAssemblyLoadContext`, `AssetManager`, `ModEventBus`, `ModRegistryImpl`, `ModFolderManager`, `GameLocator`
-   - เพิ่ม **`AndroidApkCompatibilityAnalyzer`** (คำสั่ง CLI `--check-apk <file.apk>`) และ **`MiniDewSessionLogger`** (`MiniDew-latest.txt` + `minidew-session.json`)
-   - ชุดทดสอบ xUnit ผ่านทั้งหมด **14/14 Tests (0 warnings)**
+2. **MiniDew (`com.nomedesu.minidew`) — แอปตัวรันม็อดสไตล์ SMAPI Launcher (`.NET 9 Android`)**
+   - พัฒนาบนฐานโอเพ่นซอร์ส **GPL-3.0 `NRTnarathip/SMAPI-Android-Launcher`** ด้วย **.NET 9 for Android (`net9.0-android`)** + Custom Mono Runtime (`libmonosgen-2.0.so` 16KB aligned) + Harmony / MonoMod + AssemblyStore v2
+   - **รันม็อดจริงในเกม Stardew Valley 1.6.15+**: โคลนและแพตช์แอสเซมบลีจากตัวเกมแท้ (`com.chucklefish.stardewvalley` / Samsung Galaxy Store) โหลด **SMAPI API (`.zip`)** และรันม็อด C# / Content Patcher สดในเกม
+   - **เชื่อมต่อโฟลเดอร์ `/storage/emulated/0/DewM/Mods` โดยตรงบน Android 11+**: ใช้ Harmony Hook เปลี่ยนเส้นทาง `SMAPI SCore` ให้อ่านม็อดตรงจาก `/DewM/Mods` (เมื่ออนุญาต All Files Access) และซิงก์ไฟล์บันทึก `SMAPI-latest.txt` มายัง `/DewM/Logs/MiniDew-latest.txt` เพื่อให้ DewM เปิดดู Log ได้ทันที
+   - **ดีไซน์โทนดำมิ้น + โลโก้ไก่สีดำมิ้น (Black & Mint Chicken)** พร้อมปุ่มลัดเปิดกลับไปยัง DewM และรับ Intent นำเข้า SMAPI `.zip` จาก DewM แบบ 1 คลิก
 
 ---
 
-## หมายเหตุทางเทคนิค (ความโปร่งใส)
-- **MiniDew v1.0.0** ทำงานเป็นแอป Mod Loader แยกเต็มรูปแบบ (สแกน `manifest.json` รองรับ JSONC, ตรวจ PE `.dll` และ `content.json`, จัดลำดับ SemVer/Dependency แบบ Topological, ตรวจสุขภาพ APK 16KB, บันทึก `MiniDew-latest.txt`, และเปิดเกม `com.chucklefish.stardewvalley`)
-- การรันม็อด C# `.dll` ที่คอมไพล์ผูกกับ `StardewModdingAPI.dll` ให้แทรกโค้ดสดเข้าไปในลูปเกม `.NET 9 / MonoGame` ของ `StardewValley.dll` ต้องอาศัยโฮสต์ฝั่ง `.NET 9 for Android` (`net9.0-android`) + `Mono.Cecil` IL-rewriter ซึ่งจะพัฒนาต่อในเฟสถัดไปบนเอนจิน `MinimalModLoader` นี้
+## การกำหนดเวอร์ชัน (Versioning Policy)
+- อัปเดตเวอร์ชันเพิ่มทีละ `+0.1` ต่อการปล่อยอัปเดต (`v2.0.0` → `v2.1.0` → **`v2.2.0`**)
 
 ---
 
@@ -47,33 +38,33 @@
 ```text
 DewM/
 ├── android/
-│   ├── app/          # DewM v2.1.0 (com.nomedesu.dewm) — Mod Browser, Mod Manager, MiniDew Builder, 16KB Inspector
-│   └── minidew/      # MiniDew v1.0.0 (com.nomedesu.minidew) — แอป Mod Loader ไอคอนไก่สีดำมิ้น + PC-style Console
-├── src/
-│   ├── MinimalModLoader.Abstractions/
-│   ├── MinimalModLoader.Core/        # ModLoader v2.1.0, ModFolderManager, MiniDewSessionLogger, AndroidApkCompatibilityAnalyzer
-│   ├── MinimalModLoader.GameHost/
-│   └── MinimalModLoader.Runner/      # CLI (--check-apk, --install-mod, --list-mods, --locate-only)
+│   └── app/                  # DewM v2.2.0 (com.nomedesu.dewm) — Mod Browser, Mod Manager, MiniDew Installer, SMAPI Web Downloader
+├── minidew-launcher/         # MiniDew v2.2.0 (com.nomedesu.minidew) — .NET 9 Android Mod Runner (GPL-3.0, based on SMAPI-Android-Launcher)
+├── src/                      # MinimalModLoader Core v2.2.0 (.NET 8) + APK 16KB Compatibility Analyzer CLI
 ├── samples/
-├── tests/MinimalModLoader.Tests/     # xUnit 14/14 Passing
+├── tests/MinimalModLoader.Tests/   # xUnit 14/14 Passing
 └── MinimalModLoader.sln
 ```
 
 ---
 
-## การกำหนดเวอร์ชัน (Versioning Policy)
-- อัปเดตเวอร์ชันเพิ่มทีละ `+0.1` ต่อการปล่อยอัปเดต (เช่น `v2.0.0` → `v2.1.0` → `v2.2.0`)
+## วิธี Build จากซอร์สโค้ด
+
+```powershell
+# 1) Build & Test MinimalModLoader v2.2.0 (.NET 8)
+dotnet test MinimalModLoader.sln
+
+# 2) Build MiniDew v2.2.0 (.NET 9 Android — ต้องติดตั้ง .NET 9 SDK + android workload + custom libmonosgen-2.0.so + DependenciesDll)
+dotnet build minidew-launcher/Launcher/Launcher.csproj -c Release -p:_AndroidTargetingPackId=35 -p:_AndroidRuntimePackId=35
+
+# 3) Build DewM v2.2.0 (Android)
+cd android
+./gradlew :app:assembleRelease
+```
 
 ---
 
-## วิธี Build จากซอร์สโค้ด
-
-```bash
-# 1) Build & Test MinimalModLoader v2.1.0 (.NET 8)
-dotnet test MinimalModLoader.sln
-dotnet run --project src/MinimalModLoader.Runner -- --check-apk path/to/game.apk
-
-# 2) Build MiniDew v1.0.0 & DewM v2.1.0 (Android)
-cd android
-./gradlew :minidew:assembleRelease :app:assembleRelease
-```
+## ลิขสิทธิ์และเครดิตโอเพ่นซอร์ส (Credits & License)
+- ตัวรันม็อด **MiniDew** (`minidew-launcher/`) พัฒนาต่อยอดจากโปรเจกต์โอเพ่นซอร์ส **[NRTnarathip/SMAPI-Android-Launcher](https://github.com/NRTnarathip/SMAPI-Android-Launcher)** ภายใต้สัญญาอนุญาต **GNU General Public License v3.0 (GPL-3.0)**
+- รองรับ **SMAPI Android API** จาก **[NRTnarathip/SMAPI-Android-1.6](https://github.com/NRTnarathip/SMAPI-Android-1.6)** และ **[Pathoschild/SMAPI](https://github.com/Pathoschild/SMAPI)**
+- ไม่มีการแจกจ่ายหรือฝังไฟล์ตัวเกม Stardew Valley แต่อย่างใด ผู้ใช้ต้องติดตั้งตัวเกมแท้จาก Google Play Store หรือ Samsung Galaxy Store

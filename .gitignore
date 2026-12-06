@@ -35,6 +35,8 @@ project.fragment.lock.json
 # Local runtime / user-specific files
 game-locator.json
 *.log
+DependenciesDll/
+minidew-launcher/DependenciesDll/
 
 # Never commit external game archives or APKs into this repository
 *.apk

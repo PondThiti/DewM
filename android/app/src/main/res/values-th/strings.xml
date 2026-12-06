@@ -53,13 +53,21 @@
     <string name="store_extracting">กำลังตรวจสอบและแตกไฟล์เข้า DewM/Mods…</string>
     <string name="store_installed_success">ติดตั้งลงโฟลเดอร์ Mods สำเร็จแล้ว!</string>
 
-    <!-- MiniDew Mod Loader (Powered by MinimalModLoader — ไม่ต้องใช้ SMAPI) -->
-    <string name="smapi_title">ตัวโหลดม็อด MiniDew</string>
-    <string name="minidew_hero_subtitle">ขับเคลื่อนโดย MinimalModLoader • พัฒนาโดย NomeDesu</string>
-    <string name="minidew_hero_desc">ใช้ตัวโหลดของเราเองโดยไม่ต้องพึ่ง SMAPI! สร้างและติดตั้งแอป MiniDew (โลโก้ไก่สีดำมิ้น) พร้อมหน้าต่าง Console แบบ StardewModdingAPI บน PC, จัดเรียง 16KB รองรับทุกเครื่อง และอ่านม็อดจาก DewM/Mods โดยตรง</string>
+    <!-- MiniDew Mod Runner (ตัวรันม็อดสไตล์ SMAPI Launcher บน .NET 9 Android) -->
+    <string name="smapi_title">ตัวรันม็อด MiniDew</string>
+    <string name="minidew_hero_subtitle">ตัวรันม็อดสไตล์ SMAPI Launcher • พัฒนาโดย NomeDesu</string>
+    <string name="minidew_hero_desc">ติดตั้งแอป MiniDew (โลโก้ไก่สีดำมิ้น) ผ่าน DewM แล้วดาวน์โหลดไฟล์ SMAPI API (.zip) จากเว็บ เพื่อให้ MiniDew รันตัวเกม Stardew Valley พร้อมม็อดจริงจาก /DewM/Mods โดยตรง</string>
     <string name="minidew_compat_title">ตรวจสุขภาพ APK และความเข้ากันได้ 16KB</string>
     <string name="minidew_compat_all_ok">ผ่านการตรวจสอบ 16KB ELF, 16KB ZIP และความเข้ากันได้ Android 14–16 / HyperOS ครบถ้วน</string>
-    <string name="minidew_builder_desc">แพ็กเอนจิน MinimalModLoader v2.1.0 พร้อมแอป MiniDew โลโก้ไก่ดำมิ้น และชุดม็อดใน DewM/Mods เป็นไฟล์ APK จัดเรียง 16KB พร้อมเซ็นชื่อ (บันทึกสำเนาไว้ที่ DewM/Builds/MiniDew-v1.0.0.apk)</string>
+    <string name="minidew_builder_desc">ขั้นที่ 1: ติดตั้งแอป MiniDew (.NET 9 Android ตัวรันม็อดสไตล์ SMAPI Launcher, โลโก้ไก่ดำมิ้น, จัดเรียง 16KB พร้อมบันทึกสำเนาไว้ที่ DewM/Builds/MiniDew-v2.2.0.apk)</string>
+    <string name="smapi_api_web_title">ขั้นที่ 2: โหลด SMAPI API (.zip จากเว็บ)</string>
+    <string name="smapi_api_web_desc">MiniDew ใช้ไฟล์ SMAPI Android API (.zip จาก NRTnarathip/SMAPI-Android-1.6) ในการรันม็อดจริง ดาวน์โหลดจากเว็บด้านล่างหรือเลือกไฟล์ .zip แล้วส่งเข้า MiniDew ได้ทันที</string>
+    <string name="smapi_api_download_send">โหลด SMAPI API และส่งเข้า MiniDew</string>
+    <string name="smapi_api_open_web">เปิดเว็บโหลด SMAPI API</string>
+    <string name="smapi_api_open_web_short">หน้าเว็บ SMAPI</string>
+    <string name="smapi_api_pick_zip">เลือกไฟล์ SMAPI .zip</string>
+    <string name="smapi_api_staged_ready">ไฟล์พร้อมส่งใน /DewM/SMAPI:</string>
+    <string name="smapi_api_send_minidew">ส่งเข้า MiniDew</string>
     <string name="smapi_game_not_installed_title">ไม่พบเกม Stardew Valley</string>
     <string name="smapi_game_not_installed_desc">DewM ไม่ได้ฝังหรือแจกจ่ายไฟล์เกม APK กรุณาติดตั้ง Stardew Valley แท้ (com.chucklefish.stardewvalley) จาก Google Play สแกนหาในเครื่อง หรือเลือกไฟล์เกมผ่าน SAF</string>
     <string name="smapi_buy_play_store">เปิด Google Play</string>
@@ -82,16 +90,16 @@
     <string name="smapi_latest_release">เอนจิน MiniDew (MinimalModLoader)</string>
     <string name="smapi_check_release">ตรวจสอบสถานะ</string>
     <string name="smapi_install_local_apk">ติดตั้ง APK ในเครื่อง</string>
-    <string name="smapi_install_patch">สร้างและติดตั้ง MiniDew APK</string>
-    <string name="smapi_repair">สร้างใหม่ / ซ่อมแซม</string>
+    <string name="smapi_install_patch">ติดตั้งแอป MiniDew (ตัวรันม็อด)</string>
+    <string name="smapi_repair">ติดตั้งใหม่</string>
     <string name="smapi_uninstall">ถอนการติดตั้ง MiniDew</string>
     <string name="smapi_view_log">ดู Log MiniDew</string>
     <string name="smapi_launch_game">เปิดแอป MiniDew</string>
     <string name="smapi_repo_label">ลิงก์ Repository</string>
     <string name="smapi_version_mismatch">แจ้งเตือนเวอร์ชัน: เกม %1$s กับบิลด์ %2$s</string>
-    <string name="smapi_progress_title">สร้างและติดตั้งแอป MiniDew (APK)</string>
-    <string name="smapi_logs_title">บันทึกการสร้าง MiniDew (Logs)</string>
-    <string name="smapi_no_logs">ยังไม่มีบันทึก กด \"สร้างและติดตั้ง MiniDew APK\" เพื่อสร้างและติดตั้งแอป MiniDew ลงเครื่องทันที</string>
+    <string name="smapi_progress_title">ขั้นที่ 1: ติดตั้งแอป MiniDew (APK)</string>
+    <string name="smapi_logs_title">บันทึกการติดตั้งและโหลด SMAPI API</string>
+    <string name="smapi_no_logs">ยังไม่มีบันทึก กด \"ติดตั้งแอป MiniDew\" (ขั้นที่ 1) หรือโหลด SMAPI API จากเว็บ (ขั้นที่ 2)</string>
     <string name="smapi_install_perm_required">กรุณาอนุญาต \"ติดตั้งแอปที่ไม่รู้จัก\" ให้ DewM เพื่อติดตั้งไฟล์ MiniDew APK</string>
 
     <!-- MiniDew Log Viewer -->
